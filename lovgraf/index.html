@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supplerande stønad som graf</title>
+<meta name="claude:search" content="En tredimensjonal graf over lov om supplerande stønad: paragrafer, ledd, punktum og bokstaver i hver versjon, endringslovene mellom versjonene, og pekere til reglene i Haskell og regelbeslutningene de står på. Man roterer, filtrerer lag, velger en dato og klikker en node for å se ordlyden, koden og naboene. Ligner en nettverksgraf eller kunnskapsgraf over et lovverk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffffee,#1f2327ee);--ink:light-dark(#0d0f11,#eef1f3);--mut:light-dark(#4b555e,#9aa5ae);--line:light-dark(#b6bfc7,#2e343a);--acc:#e8251a;
+--versjon:light-dark(#1f4f8f,#6ea0e6);--ledd:light-dark(#3a72b8,#8fb6ec);--punktum:light-dark(#6a97cc,#b4cdee);--bokstav:light-dark(#9bb8dc,#d7e3f4);
+--del:light-dark(#6b3fb5,#b48cf0);--rb:#e8251a;--lov:light-dark(#127a6e,#3cc4b2);--ekstern:light-dark(#69737c,#8f9aa3);--koreografi:light-dark(#9a6500,#e8b23c);--mark:light-dark(#c2397a,#f08cbb);--begrep:light-dark(#f5d76e,#8a6d00);--ordbruk:light-dark(#a86f00,#e6bd4f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1{font:600 clamp(20px,2.6vw,32px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+a{color:inherit}
+#scene{position:fixed;inset:0}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels span{position:absolute;transform:translate(-50%,-50%);font:600 12px Inter,sans-serif;color:var(--mut);white-space:nowrap}
+#labels span.p{font-size:13px;color:var(--ink);transform-origin:100% 50%}
+#labels span.kap{border-bottom:1.5px solid var(--mut);padding-bottom:1px;text-align:center;font-size:12px;letter-spacing:.02em}
+#navn{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#navn span{position:absolute;left:0;top:0;font:500 11px/1.2 Inter,sans-serif;color:var(--ink);white-space:nowrap;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 2px var(--bg);will-change:transform}
+#navn span.versjon,#navn span.rb,#navn span.koreografi,#navn span.lov{font-weight:600;font-size:12px}
+#top{position:fixed;left:12px;top:12px;width:min(360px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;backdrop-filter:blur(6px);max-height:calc(100vh - 24px);overflow:auto}
+#top p{margin:0 0 10px;color:var(--mut);font-size:14px}
+#topp{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#fold{all:unset;cursor:pointer;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);color:var(--mut);font:600 16px/1 Inter,sans-serif}
+#fold:hover{color:var(--ink);background:var(--line)}
+#fold:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#fold svg{transition:transform .15s}
+#top.lukket{width:auto;padding:8px 10px 8px 14px}
+#top.lukket h1{font-size:15px;margin:5px 0 0}
+#top.lukket #innstillinger{display:none}
+#top.lukket #fold svg{transform:rotate(180deg)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font:500 13px Inter,sans-serif;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 11px 6px 9px;min-height:34px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip i.ring{background:transparent!important;border:2px solid var(--del)}
+.chip[aria-pressed=false]{opacity:.45}
+.chip:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label.k{font-size:13px;color:var(--mut);display:block;margin-top:10px}
+input[type=search]{width:100%;font:16px Inter,sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.dato{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dato b{font:600 18px "Inter Tight",sans-serif}
+select{font:14px Inter,sans-serif;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);min-height:34px}
+#bryter{display:flex;align-items:center;gap:8px;font:600 14px Inter,sans-serif;min-height:34px;cursor:pointer}
+#bryter input{width:18px;height:18px;margin:0;accent-color:var(--acc);cursor:pointer}
+#bibliotek[hidden],.chip[hidden]{display:none}
+#bibliotek table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#bibliotek th{font-weight:600;text-align:right;padding:2px 0 2px 8px}
+#bibliotek td{text-align:right;padding:2px 0 2px 8px}
+#bibliotek tr>:first-child{text-align:left;padding-left:0;color:var(--mut);font-weight:400}
+#bibliotek .bib{color:var(--mut)}
+#flyttingen{font-size:13px;margin-top:8px}
+#flyttingen p{margin:0 0 2px;font-size:13px}
+#flyttingen ul{list-style:none;margin:0 0 6px;padding:0}
+#labels span.plan{font:600 16px "Inter Tight",sans-serif;color:var(--ink)}
+#hits{list-style:none;margin:6px 0 0;padding:0;max-height:180px;overflow:auto}
+#hits button,.nb button{all:unset;cursor:pointer;display:block;padding:4px 6px;border-radius:6px;font-size:13px}
+#hits button:hover,.nb button:hover{background:var(--line)}
+#info{position:fixed;right:12px;top:12px;width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;backdrop-filter:blur(6px)}
+#info[hidden]{display:none}
+#info h2{font:600 20px/1.15 "Inter Tight",sans-serif;margin:0 0 4px}
+#info .t{font-size:12px;font-weight:600;color:var(--mut);margin-bottom:6px}
+#info blockquote{margin:10px 0;padding:8px 12px;border-left:3px solid var(--versjon);font-size:14px}
+#info mark{background:color-mix(in srgb,var(--begrep) 45%,transparent);color:inherit;border-radius:3px;padding:0 2px}
+#info mark.lys{background:var(--begrep);outline:2px solid var(--begrep)}
+#info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;font-size:13px;margin:10px 0}
+#info dt{color:var(--mut)}
+#info h3{font-size:13px;margin:12px 0 2px;color:var(--mut);font-weight:600}
+#info code{font-size:12px}
+#x{float:right;all:unset;cursor:pointer;font-size:22px;line-height:1;padding:4px 8px;float:right}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:4px;color:var(--mut)}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:600 16px Inter,sans-serif;color:var(--mut);pointer-events:none}
+#hint{position:fixed;left:12px;bottom:10px;font-size:12px;color:var(--mut);pointer-events:none}
+details summary{cursor:pointer;font-size:13px;color:var(--mut);margin-top:10px}
+@media(max-width:760px){#top{max-height:42vh}#info{top:auto;bottom:12px;max-height:50vh}#hint{display:none}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="labels"></div>
+<div id="navn"></div>
+<div id="load">Henter grafen …</div>
+
+<section id="top">
+  <div id="topp">
+    <h1>Supplerande stønad som graf</h1>
+    <button id="fold" aria-expanded="true" aria-controls="innstillinger" aria-label="Skjul innstillingene" title="Skjul innstillingene"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 9l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div id="innstillinger">
+  <p id="ingress">Paragraf mot tid. Under hver versjon henger lovteksten, over den reglene i Haskell og regelbeslutningene; endringslovene står på tidsaksen til venstre.</p>
+  <label id="bryter"><input type="checkbox" id="sombib">Som bibliotek</label>
+  <div class="row" id="lag"></div>
+  <label class="k" for="dybde">Dybde i lovteksten</label>
+  <select id="dybde"><option value="1">Versjon</option><option value="2">Ledd</option><option value="3">Punktum</option><option value="4" selected>Bokstav</option></select>
+  <label class="k" for="dato">Loven på en dag</label>
+  <div class="dato"><b id="datov">Alle versjoner</b><button class="chip" id="alle" aria-pressed="true">Alle</button></div>
+  <input type="range" id="dato" min="0" max="0" value="0" aria-label="Dato">
+  <div id="bibliotek" hidden>
+    <div class="row">
+      <button class="chip" id="forrige">Forrige</button>
+      <button class="chip" id="neste">Neste</button>
+      <button class="chip" id="spill" aria-pressed="false">Spill av</button>
+    </div>
+    <table id="telling"></table>
+    <div id="flyttingen" class="nb" aria-live="polite"></div>
+  </div>
+  <div class="row">
+    <button class="chip" id="etiketter" aria-pressed="true">Etiketter</button>
+    <button class="chip" id="kraft" aria-pressed="false">Fri kraftlayout</button>
+    <button class="chip" id="hjem">Tilbake til oversikten</button>
+  </div>
+  <label class="k" for="sok">Søk i noder og ordlyd</label>
+  <input type="search" id="sok" placeholder="§ 5 andre ledd, RB-SU-003, formue …" autocomplete="off">
+  <ul id="hits"></ul>
+  <details><summary>Slik leses grafen</summary>
+    <p style="margin-top:6px;font-size:13px">«Som bibliotek» deler grafen i to. Foran står loven slik den gjelder på dagen: én versjon av hver paragraf, og koreografiene som setter dem sammen. Bak står biblioteket: versjonene og koreografiene som er avløst, på året de begynte å gjelde. Skyveren går fra endring til endring. Det endringsloven avløser, går bakover, og det den ga, kommer inn foran; resten står stille. Det er rollen som skifter, ikke koden: mappa til den avløste versjonen blir stående uendret, og eldre måneder og tilbakekreving regnes fortsatt med den. En koreografi i biblioteket kan ha kanter til paragrafer som står foran, fordi de ikke er endret siden. Tidligere revisjoner er modellens historie, ikke lovens, og er ikke med i tellingen.</p>
+    <p style="margin-top:6px;font-size:13px">x er paragrafen, navngitt slik importene i koden gjør det: modulen med paragrafen, «FullStonad (§ 5)», under kapitlet, «Kapittel3»; y er tiden (gjelderFra), z er nivået: lovteksten under versjonen, Haskell-delene over (eldre revisjoner lenger ut), regelbeslutningene øverst. Koreografien setter paragrafene sammen til et svar for én sak, og står til venstre over endringslovene, nivå for nivå. Nivå 1, måneden, setter paragrafene sammen til ett svar for én måned (RB-SU-018), og har én node per periode. En periode er et stabilt sett av versjoner: kantene går til versjonene den anvender, lest av koreografiens register. Nivå 2, stønadsperioden, holder hver måned på nivå 1 mot stønaden som er fastsatt, etter § 10 og § 11 (RB-SU-019), og står over nivå 1 med én node per trinn: tiden steget velger de samme versjonene av § 10 og § 11. Et trinn har en kant til periodene på nivå 1 som gjelder i samme tid. Nivå 3, tilbakekrevingen, holder nivå 2 med opplysningene som ble lagt til grunn mot nivå 2 med de riktige, måned for måned, etter § 13 (RB-SU-020), og står øverst med ett trinn per versjon av § 13 og en kant til trinnene på nivå 2 i samme tid. Mellom to perioder eller trinn står et periodeskifte med paragrafene som byttet versjon, og en kant fra endringsloven som ga dem. Der en ny versjon har deler som gjelder i kraft av en overgangsbestemmelse, har skiftet endringslovenes farge: perioden skifter på datoen, men ankeret, som stønadsperioden, velger delregel inne i versjonen. En kant fra en del til et ledd, punktum eller en bokstav betyr at en regel, et vilkår, et sitat, en antitese eller en tolkning i delen står på den enheten i versjonen som gjaldt. En forbindelse er modellens påstand om hva paragrafen gjør med en annen paragraf eller et begrep. Ordbruken er lovteksten selv: hver bokstav og hvert punktum som bruker et ord § 2 definerer («ektemaken», «grunnbeløpet»), med én kant per ord til punktumet i § 2 som definerte det. Grafen er lest av koden selv: testpakkens <code>Lovtekstene</code> og <code>Paragrafene</code>, ved commit <code id="sha"></code>.</p>
+  </details>
+  </div>
+</section>
+
+<aside id="info" hidden></aside>
+<div id="hint">Dra for å rotere · rull for å zoome · høyreklikk og dra for å flytte · klikk en node</div>
+
+<script src="https://cdn.jsdelivr.net/npm/3d-force-graph@1.80.2/dist/3d-force-graph.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+const TYPER = {versjon:'Versjon', ledd:'Ledd', punktum:'Punktum', bokstav:'Bokstav', del:'Haskell-del', rb:'Regelbeslutning', lov:'Endringslov', ekstern:'Annen lov', koreografi:'Koreografi'};
+const LAG = [
+  {k:'tekst', n:'Lovtekst', c:'--versjon'},
+  {k:'del', n:'Haskell', c:'--del'},
+  {k:'rb', n:'Regelbeslutninger', c:'--rb'},
+  {k:'lov', n:'Endringslover', c:'--lov'},
+  {k:'kor', n:'Koreografi', c:'--koreografi'},
+  {k:'forb', n:'Forbindelser', c:'--ekstern'},
+  {k:'ord', n:'Ordbruk', c:'--ordbruk'},
+  {k:'mark', n:'Markører i haddock', c:'--mark'},
+  {k:'rev', n:'Tidligere revisjoner', c:'--del', ring:true},
+];
+const på = {tekst:true, del:false, rb:false, lov:true, kor:false, forb:true, ord:false, mark:false, rev:false};
+// Grafen åpner på loven slik den lød da den trådte i kraft.
+const STARTDAG = '2006-01-01';
+// Laget en node hører til, så et klikk i en naboliste kan vise den fram.
+const LAGET = {del:'del', rb:'rb', lov:'lov', ekstern:'forb', koreografi:'kor'};
+const NIVÅ = {versjon:1, ledd:2, punktum:3, bokstav:4};
+const STR = {versjon:7, ledd:2.4, punktum:1.4, bokstav:.9, del:3.2, rb:6, lov:5, ekstern:3.5, koreografi:5};
+// Hvor nær kameraet må være før etiketten vises
+const NÆR = {versjon:1700, lov:1700, koreografi:1700, ekstern:1700, rb:1300, del:480, ledd:330, punktum:230, bokstav:170};
+// Det som får etikett på lang avstand når loven vises som bibliotek
+const TOPP = {versjon:1, koreografi:1, lov:1};
+const KANT = {struktur:['--line',.5,.0], forrige:['--versjon',.9,1.2], endring:['--lov',.55,.5], hjemmel:['--del',.6,.35], beslutning:['--rb',.75,.6], markør:['--mark',.45,.25], forbindelse:['--ekstern',.5,.35], ordbruk:['--ordbruk',.6,.3], overgang:['--lov',.8,.6], koreografi:['--koreografi',.5,.35], periodeskifte:['--koreografi',.95,1.4], nivaa:['--koreografi',.4,.3]};
+
+let data, G, valgt = null, nabo = new Set(), dag = null;
+// Saken fra koreografien på lekeplassen: nodene svaret brukte, fremhevet til
+// den glemmes.
+let saken = null;
+const iSaken = n => saken !== null && saken.noder.has(n);
+// Om grafen står stille fordi rammen den står i, er skjult.
+let stille = false;
+const byId = new Map(), ut = new Map(), inn = new Map();
+
+// Innstillingene kan legges sammen til tittelen, så grafen får hele flaten.
+// Valget huskes mellom besøk der nettleseren tillater det.
+function fold(lukket){
+  $('#top').classList.toggle('lukket', lukket);
+  const b = $('#fold'), t = lukket ? 'Vis innstillingene' : 'Skjul innstillingene';
+  b.setAttribute('aria-expanded', String(!lukket)); b.setAttribute('aria-label', t); b.title = t;
+  try { localStorage.setItem('lovgraf.lukket', lukket ? '1' : '0'); } catch {}
+}
+{ let lukket = false; try { lukket = localStorage.getItem('lovgraf.lukket') === '1'; } catch {} fold(lukket); }
+$('#fold').addEventListener('click', () => fold(!$('#top').classList.contains('lukket')));
+
+$('#lag').innerHTML = LAG.map(l => `<button class="chip" data-k="${l.k}" aria-pressed="${på[l.k]}"><i ${l.ring ? 'class="ring"' : `style="background:var(${l.c})"`}></i>${l.n}</button>`).join('');
+
+async function hent(){
+  const r = await fetch('graf.json');
+  const len = +r.headers.get('Content-Length') || 0;
+  const rd = r.body.getReader(); const deler = []; let n = 0;
+  for(;;){ const {done, value} = await rd.read(); if(done) break; deler.push(value); n += value.length;
+    $('#load').textContent = `Henter grafen … ${Math.round(n/1024)} kB` + (len ? ` av ${Math.round(len/1024)} kB` : ''); }
+  const buf = new Uint8Array(n); let o = 0; for(const d of deler){ buf.set(d, o); o += d.length; }
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+
+function synlig(n){
+  if(!n) return false;
+  const t = n.type;
+  if(bib && !kommet(n)) return false;
+  if(NIVÅ[t]) { if(!på.tekst && t !== 'versjon') return false; if(!på.tekst && !på.del && !på.lov) return false; if(NIVÅ[t] > +$('#dybde').value) return false; }
+  if(t === 'versjon' && !på.tekst) return true;
+  if(t === 'del'){ if(!på.del) return false; if(!n.sisteRev && !på.rev) return false; }
+  if(t === 'rb' && !på.rb) return false;
+  if(t === 'lov' && !på.lov) return false;
+  if(t === 'ekstern' && !på.forb) return false;
+  if(t === 'koreografi' && !på.kor) return false;
+  return true;
+}
+function kantSynlig(l){
+  const s = typeof l.source === 'object' ? l.source : byId.get(l.source), t = typeof l.target === 'object' ? l.target : byId.get(l.target);
+  if(!synlig(s) || !synlig(t)) return false;
+  if(l.art === 'forbindelse') return på.forb;
+  if(l.art === 'ordbruk') return på.ord;
+  if(l.art === 'markør') return på.mark;
+  if(l.art === 'struktur') return på.tekst;
+  if(l.art === 'koreografi' || l.art === 'periodeskifte' || l.art === 'nivaa') return på.kor;
+  return true;
+}
+// Gjelder noden på den valgte dagen?
+function gjelder(n){
+  if(dag === null) return true;
+  const v = n.type === 'versjon' ? n : (n.v ? byId.get(n.v) : null);
+  if(v) return v.fra <= dag && (!v.til || dag < v.til);
+  if(n.type === 'lov') return (ut.get(n.id)||[]).some(l => gjelder(other(l, n)));
+  if(n.type === 'rb') return (inn.get(n.id)||[]).some(l => gjelder(other(l, n)));
+  if(n.type === 'koreografi') return n.fra <= dag && (!n.til || dag < n.til);
+  return true;
+}
+const other = (l, n) => { const s = typeof l.source === 'object' ? l.source : byId.get(l.source), t = typeof l.target === 'object' ? l.target : byId.get(l.target); return s === n ? t : s; };
+
+// Som bibliotek ------------------------------------------------------------
+// Loven på dagen står foran, i ett plan der nivåene er høyden, og det som er
+// avløst, står bak på året sitt. En versjon flyttes med alt som står under og
+// over den. Det er plasseringen som skifter; nodene og kantene er de samme.
+let bib = false, før = null;
+// Noden som har tiden: versjonen for alt som står i den, ellers koreografien selv.
+const bærer = n => n.type === 'versjon' || n.type === 'koreografi' ? n : n.v ? byId.get(n.v) : null;
+// Har noden kommet til på dagen? En endringslov og en regelbeslutning kommer med det første de står ved.
+function kommet(n){
+  if(dag === null) return true;
+  const b = bærer(n);
+  if(b) return b.fra <= dag;
+  if(n.type === 'lov') return (ut.get(n.id)||[]).some(l => bærer(other(l, n))?.fra <= dag);
+  if(n.type === 'rb') return (inn.get(n.id)||[]).some(l => bærer(other(l, n))?.fra <= dag);
+  return true;
+}
+const komNå = n => bærer(n)?.fra === dag, avløstNå = n => bærer(n)?.til === dag;
+const gaEndringen = n => n.type === 'lov' && (ut.get(n.id)||[]).some(l => l.art === 'endring' && komNå(other(l, n)));
+// Planet loven på dagen står i: foran og under biblioteket.
+const planet = () => ({y: -data.meta.T * 5, z: data.meta.W * 4});
+// Der noden skal stå nå.
+function plassen(n){
+  if(!bib) return {x: n.ax, y: n.ay, z: n.az};
+  const {W, T, Z} = data.meta, p = planet();
+  if(n.type === 'lov') return {x: n.ax - 1.5 * W, y: n.ay, z: n.az};
+  if(n.type === 'koreografi') return gjelder(n) ? {x: -2.2 * W, y: p.y + (n.nivaa - .2) * 1.4 * T, z: p.z} : {x: -(.6 + (n.nivaa - 1) * .45) * W, y: n.ay, z: 0};
+  if(n.type === 'rb') return gjelder(n) ? {x: n.ax, y: p.y + (4 + n.trapp) * Z, z: p.z} : {x: n.ax, y: n.ay, z: n.az};
+  if(n.type === 'ekstern' || !gjelder(n)) return {x: n.ax, y: n.ay, z: n.az};
+  return {x: n.ax, y: p.y + n.az, z: p.z};
+}
+// Loven på dagen er størst; det som er avløst, er mindre, men fortsatt lesbart.
+const størrelsen = n => (STR[n.type] || 2) * (bib && TOPP[n.type] ? (n.type !== 'lov' && gjelder(n) ? 5 : 2.2) : 1);
+let flyttingen = 0;
+// Flytter nodene til plassene sine. Det som kom til, kommer fra endringsloven som ga det.
+function plasser(dagenFør){
+  const nå = ++flyttingen, rolig = matchMedia('(prefers-reduced-motion: reduce)').matches, start = performance.now(), turer = [];
+  for(const n of data.nodes){
+    const til = plassen(n), b = bærer(n);
+    let fra = {x: n.x, y: n.y, z: n.z};
+    if(bib && dagenFør && b && b.fra === dag && b.fra > dagenFør){
+      const lov = (inn.get(b.id)||[]).find(l => l.art === 'endring');
+      if(lov) fra = plassen(other(lov, b));
+    }
+    if(fra.x !== til.x || fra.y !== til.y || fra.z !== til.z || n.x !== til.x || n.y !== til.y || n.z !== til.z) turer.push([n, fra, til]);
+  }
+  if(!turer.length) return;
+  const steg = t => {
+    if(nå !== flyttingen) return;
+    const k = rolig ? 1 : Math.min(1, Math.max(0, (t - start) / 1100)), e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+    for(const [n, a, b] of turer) for(const [q, f] of [['x', 'fx'], ['y', 'fy'], ['z', 'fz']]) n[q] = n[f] = k === 1 ? b[q] : a[q] + (b[q] - a[q]) * e;
+    // Uten avkjøling tegner motoren plassene på nytt én gang for hvert kall.
+    G.d3ReheatSimulation();
+    if(k < 1) requestAnimationFrame(steg);
+  };
+  steg(rolig ? Infinity : start);
+}
+// Det som telles: loven og koden på dagen mot det som er avløst. Tidligere revisjoner er ikke med.
+function tell(){
+  const t = {par: [0, 0], kor: [0, 0], alt: [0, 0]};
+  for(const n of data.nodes){
+    if(!bærer(n) || !kommet(n) || (n.type === 'del' && !n.sisteRev)) continue;
+    const i = gjelder(n) ? 0 : 1;
+    t.alt[i]++;
+    if(n.type === 'versjon') t.par[i]++;
+    if(n.type === 'koreografi') t.kor[i]++;
+  }
+  $('#telling').innerHTML = `<tr><th></th><th>Gjeldende</th><th>Bibliotek</th></tr>` + [['Paragrafversjoner', t.par], ['Koreografier', t.kor], ['Alle noder, med ledd og kode', t.alt]].map(([n, [a, b]]) => `<tr><td>${n}</td><td>${a}</td><td class="bib">${b}</td></tr>`).join('');
+  const hoved = n => n.type === 'versjon' || n.type === 'koreografi', ds = datoer();
+  const liste = (navn, ns) => ns.length ? `<p>${navn}</p><ul>${ns.map(n => `<li>${lenke(n)}</li>`).join('')}</ul>` : '';
+  const første = dag === ds[0];
+  $('#flyttingen').innerHTML = første ? '<p>Loven slik den trådte i kraft. Biblioteket er tomt.</p>'
+    : liste('Endret av', data.nodes.filter(gaEndringen)) + liste('Til biblioteket', data.nodes.filter(n => hoved(n) && avløstNå(n)))
+      + liste('Første ordlyd i repoet', data.nodes.filter(n => n.type === 'versjon' && komNå(n) && !(inn.get(n.id)||[]).some(l => l.art === 'forrige')));
+  $('#forrige').disabled = første; $('#neste').disabled = dag >= ds.at(-1);
+}
+function gåTil(i){ const ds = datoer(); if(i < 0 || i >= ds.length) return; settDag(ds[i]); oppdater(); }
+let spiller = null;
+function spill(ja){
+  clearInterval(spiller); spiller = null;
+  $('#spill').setAttribute('aria-pressed', String(ja)); $('#spill').textContent = ja ? 'Stopp' : 'Spill av';
+  if(!ja) return;
+  const siste = datoer().length - 1;
+  if(+$('#dato').value >= siste) gåTil(0);
+  spiller = setInterval(() => { if(stille) return; if(+$('#dato').value >= siste) spill(false); else gåTil(+$('#dato').value + 1); }, 2600);
+}
+function visLagene(){ for(const b of document.querySelectorAll('#lag [data-k]')) b.setAttribute('aria-pressed', String(på[b.dataset.k])); }
+function somBibliotek(ja){
+  if(ja === bib) return;
+  spill(false);
+  if($('#kraft').getAttribute('aria-pressed') === 'true') $('#kraft').click();
+  valgt = null; nabo.clear(); if(!saken) $('#info').hidden = true;
+  if(ja){
+    // Bare det som bærer historien: versjonene, koreografiene og endringslovene. Lagene kan slås på igjen.
+    før = {på: {...på}, dybde: $('#dybde').value, dag};
+    if(!saken) Object.assign(på, {tekst: true, del: false, rb: false, lov: true, kor: true, forb: false, ord: false, mark: false, rev: false});
+    if(!saken) $('#dybde').value = 1;
+    bib = true;
+    // Dagen grafen står på, så flyttingen kan følges fra 2006; for alle versjoner er det loven i dag.
+    const nå = new Date().toISOString().slice(0, 10), ds = datoer();
+    settDag(saken ? saken.dag : dag || ds.findLast(d => d <= nå) || ds[0], saken ? 'Saken: ' + saken.dag : undefined);
+  } else {
+    bib = false;
+    Object.assign(på, før.på); $('#dybde').value = før.dybde;
+    if(!saken){ if(før.dag === null) alleVersjoner(); else settDag(før.dag); }
+    else for(const n of saken.noder) visFram(n);
+    plasser();
+  }
+  visLagene();
+  $('#sombib').checked = ja; $('#bibliotek').hidden = !ja; $('#ingress').hidden = ja; $('#alle').hidden = ja; $('#kraft').hidden = ja;
+  for(const e of navnene) e.el.textContent = ja && e.n.type === 'versjon' ? e.n.fra.slice(0, 4) : e.n.kort;
+  oppdater();
+  if(saken) sikteMot([...saken.noder]); else oversikten();
+}
+
+function alpha(c, a){
+  const m = String(c).match(/[\d.]+/g) || [136,136,136];
+  return `rgba(${m[0]},${m[1]},${m[2]},${a})`;
+}
+// Egendefinerte egenskaper med light-dark() løses bare opp i en ekte egenskap
+const prøve = document.createElement('i'); prøve.style.display = 'none'; document.body.append(prøve);
+let farger = {};
+function lesFarger(){ for(const k of ['--versjon','--ledd','--punktum','--bokstav','--del','--rb','--lov','--ekstern','--koreografi','--mark','--ordbruk','--line','--ink','--bg']){ prøve.style.color = `var(${k})`; farger[k] = getComputedStyle(prøve).color; } }
+function nodeFarge(n){
+  let c = farger['--' + n.type] || '#888';
+  let a = 1;
+  if(n.type === 'del' && !n.sisteRev) a = .5;
+  if(NIVÅ[n.type] > 1 && !n.harRegel) a = .38;
+  if(bib && n.type === 'lov') a = gaEndringen(n) ? 1 : .3;
+  else if(!gjelder(n) && !iSaken(n)) a = !bib ? .07 : avløstNå(n) ? .95 : Math.min(a, .5);
+  if(valgt){ if(n === valgt) return farger['--ink']; if(!nabo.has(n)) a = Math.min(a, .12); }
+  else if(saken && !iSaken(n)) a = Math.min(a, .1);
+  return alpha(c, a);
+}
+function kantFarge(l){
+  const [c0, a] = KANT[l.art] || ['--line', .4];
+  // Et periodeskifte der et anker velger inne i en ny versjon, har overgangsbestemmelsens farge.
+  const c = l.art === 'periodeskifte' && l.anker ? '--lov' : c0;
+  let al = a;
+  const s = typeof l.source === 'object' ? l.source : byId.get(l.source), t = typeof l.target === 'object' ? l.target : byId.get(l.target);
+  if(bib && l.art === 'endring') al = komNå(t) ? .9 : .04;
+  else if(bib && (l.art === 'forrige' || l.art === 'periodeskifte')) al = komNå(t) ? .9 : .22;
+  else if(!gjelder(s) || !gjelder(t)) al = bib ? .05 : .03;
+  if(valgt){ al = (s === valgt || t === valgt) ? 1 : .04; }
+  else if(saken){ al = iSaken(s) && iSaken(t) ? Math.max(a, .8) : .03; }
+  return alpha(farger[c] || '#888', al);
+}
+
+function oppdater(){ if(!G) return; if(bib) tell(); G.nodeVal(størrelsen); G.nodeVisibility(synlig).linkVisibility(kantSynlig).nodeColor(nodeFarge).linkColor(kantFarge); }
+
+function settAkser(fast){
+  for(const n of data.nodes){ if(fast){ const p = plassen(n); n.fx = p.x; n.fy = p.y; n.fz = p.z; } else { n.fx = n.fy = n.fz = undefined; } }
+  if(fast){ for(const n of data.nodes){ n.x = n.fx; n.y = n.fy; n.z = n.fz; } }
+  G.cooldownTicks(fast ? 0 : 300); G.d3ReheatSimulation();
+}
+
+function hjem(){ glemSaken(); oversikten(); }
+const bibliotekblikket = () => ({x: data.meta.W * 25.66, y: data.meta.T * 23.05, z: data.meta.W * 23.27});
+function oversikten(){
+  // § 1–14 sett skrått fra høyre, forfra og ovenfra, så tidsaksen går innover fra 2006; panelet tar venstre side.
+  // Kameraet er lest av en visning stilt inn for hånd i et vindu på 1479 × 915.
+  const m = data.meta, smal = innerWidth < 760, k = smal ? 1.37 : 1;
+  if(bib){
+    // Skrått fra høyre og ovenfra: loven på dagen går på skrå foran, og biblioteket reiser seg bak.
+    // Kameraet er lest av en visning stilt inn for hånd i et vindu på 1571 × 1267; et smalere vindu går lenger unna.
+    const b = Math.max(1, 1.24 / (innerWidth / innerHeight)), mål = {x: m.W * 6.2, y: -m.T * .5, z: 0}, d = bibliotekblikket();
+    G.cameraPosition({x: mål.x + d.x * b, y: mål.y + d.y * b, z: d.z * b}, mål, 900);
+    return;
+  }
+  const mål = {x: m.W * (smal ? 7.2 : 5.6), y: m.T * 10, z: 0};
+  G.cameraPosition({x: mål.x + m.W * 15.1 * k, y: mål.y + m.T * 18 * k, z: m.W * 28.3 * k}, mål, 900);
+}
+
+function visFram(n){
+  const k = LAGET[n.type] || (NIVÅ[n.type] ? 'tekst' : null);
+  const slå = k => { if(!på[k]){ på[k] = true; document.querySelector(`#lag [data-k="${k}"]`).setAttribute('aria-pressed', 'true'); } };
+  if(k) slå(k);
+  if(n.type === 'del' && !n.sisteRev) slå('rev');
+  if(NIVÅ[n.type] > +$('#dybde').value) $('#dybde').value = NIVÅ[n.type];
+}
+
+function fokus(n, fly = true){
+  if(spiller) spill(false);
+  // Biblioteket viser bare det som har kommet til; et treff i søket kan være senere.
+  if(bib && !kommet(n)){ const b = bærer(n) || bærer(other((ut.get(n.id)||inn.get(n.id))[0], n)); if(saken) glemSaken(); settDag(b.fra); }
+  visFram(n);
+  // En regelbeslutning eller en periode er lite verd uten det den står i forbindelse med.
+  if(n.type === 'rb' || (n.type === 'koreografi' && !bib)) for(const l of [...(ut.get(n.id)||[]), ...(inn.get(n.id)||[])]) if(l.art !== 'markør') visFram(other(l, n));
+  valgt = n; nabo = new Set([n]);
+  for(const l of [...(ut.get(n.id)||[]), ...(inn.get(n.id)||[])]) nabo.add(other(l, n));
+  oppdater(); visInfo(n);
+  // En koreografi i biblioteket ses sammen med paragrafene den bruker, som står i begge plan.
+  if(fly && !(bib && n.type === 'koreografi')){ const d = 300, p = plassen(n);
+    G.cameraPosition({x: p.x + d * .6, y: p.y + d * .35, z: p.z + d}, p, 900); }
+}
+
+function lenke(n){ return `<button data-id="${esc(n.id)}"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(farger['--' + n.type])};margin-right:6px"></i>${esc(etikett(n))}</button>`; }
+function etikett(n){
+  if(n.type === 'versjon') return `${n.pnavn} fra ${n.fra}`;
+  if(n.type === 'del') return `${n.navn} · ${n.pnavn} fra ${n.fra}${n.revs > 1 ? ' rev. ' + n.rev : ''}`;
+  if(n.type === 'rb') return `${n.navn} · ${n.tittel}`;
+  if(NIVÅ[n.type]) return `${n.navn} (${n.fra})`;
+  return n.navn;
+}
+const ARTNAVN = {struktur:'Struktur', forrige:'Versjonskjeden', endring:'Endringslov', hjemmel:'Hjemmel', beslutning:'Regelbeslutning', markør:'Markør i haddock', forbindelse:'Forbindelse', ordbruk:'Ordbruk', overgang:'Overgangsbestemmelse', koreografi:'Koreografi', periodeskifte:'Periodeskifte', nivaa:'Nivået under, for hver måned'};
+
+function naboer(n){
+  const grupper = {};
+  for(const [retn, m] of [['ut', ut], ['inn', inn]]) for(const l of (m.get(n.id)||[])){
+    const o = other(l, n); const key = ARTNAVN[l.art] + (retn === 'inn' && l.art === 'hjemmel' ? ' (regler som står her)' : '');
+    let extra = '';
+    if(l.arter) extra = ` <span class="tag">${esc(l.arter.join(', '))}</span>`;
+    if(l.forbindelse) extra = ` <span class="tag">${esc(l.forbindelse)}${l.ord ? ' «' + esc(l.ord) + '»' : ''}</span>`;
+    if(l.art === 'ordbruk') extra = ` <span class="tag">«${esc(l.ord)}»${retn === 'ut' ? ': ' + esc(l.treff.join(', ')) : ''}</span>`;
+    if(l.art === 'koreografi' && l.revisjon > 1) extra = ` <span class="tag">revisjon ${esc(l.revisjon)}</span>`;
+    if(l.art === 'periodeskifte') extra = ` <span class="tag">${esc(l.byttet.join(', '))}${l.anker ? ' · anker' : ''}</span>`;
+    if(l.art === 'endring' && l.paragrafer) extra = ` <span class="tag">åpnet ${(o.type === 'koreografi' ? o : n).nivaa >= 2 ? 'trinnet' : 'perioden'} · ${esc(l.paragrafer.join(', '))}</span>`;
+    if(l.markor) extra = ` <span class="tag"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.markor)} l. ${esc(l.linje)}</a></span>`;
+    (grupper[key] ||= []).push(`<li${l.ord ? ` data-ord="${esc(l.ord)}"` : ''}>${lenke(o)}${extra}</li>`);
+  }
+  return Object.entries(grupper).map(([k, v]) => `<h3>${esc(k)} · ${v.length}</h3><ul class="nb" style="list-style:none;margin:0;padding:0">${v.join('')}</ul>`).join('');
+}
+
+// Ordene i nodens tekst som en forbindelse til et begrep gjelder: ordformene
+// der begrepet brukes, og ordet selv der det defineres.
+function begrepsord(n){
+  const ord = new Map();
+  for(const l of (ut.get(n.id)||[])) if(l.ord) for(const t of (l.treff||[])) ord.set(t, l.ord);
+  for(const l of (inn.get(n.id)||[])) if(l.ord) ord.set(l.ord, l.ord);
+  return ord;
+}
+function marker(tekst, ord){
+  const former = [...ord.keys()].sort((a, b) => b.length - a.length);
+  if(!former.length) return esc(tekst);
+  const re = new RegExp('(?<!\\p{L})(' + former.map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?!\\p{L})', 'gu');
+  let h = '', i = 0;
+  for(const m of tekst.matchAll(re)){ h += esc(tekst.slice(i, m.index)) + `<mark data-ord="${esc(ord.get(m[0]))}">${esc(m[0])}</mark>`; i = m.index + m[0].length; }
+  return h + esc(tekst.slice(i));
+}
+function lys(ord){ for(const m of document.querySelectorAll('#info mark')) m.classList.toggle('lys', m.dataset.ord === ord); }
+
+function visInfo(n){
+  const i = $('#info'); i.hidden = false;
+  let h = `<button id="x" aria-label="Lukk">×</button><div class="t">${esc(TYPER[n.type])}</div><h2>${esc(n.type === 'rb' ? n.navn : (n.type === 'del' ? n.navn : n.navn))}</h2>`;
+  const dl = rows => `<dl>${rows.filter(r => r[1] !== undefined && r[1] !== null && r[1] !== '').map(([a, b]) => `<dt>${esc(a)}</dt><dd style="margin:0">${b}</dd>`).join('')}</dl>`;
+  const a = (url, t) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(t)}</a>` : '';
+  if(n.type === 'versjon'){
+    h += dl([['Gjelder', esc(n.fra) + ' – ' + esc(n.til || 'i dag')], ['Modul', n.modul ? `<code>SupplerendeStonad2005.${esc(n.modul)}</code>` : esc(n.kapittel) + ', bare ordlyd'], ['Merknad', esc(n.merknad)], ['Lest av', esc(n.kilde) + ' (' + esc(n.lest) + ')'], ['Lovtekst', a(n.url, n.fil.split('/').slice(-3).join('/'))]]);
+    if(n.overgang?.length) h += `<h3>Overgangsbestemmelser</h3>` + n.overgang.map(o => `<blockquote>${esc(o)}</blockquote>`).join('');
+  } else if(NIVÅ[n.type]){
+    const v = byId.get(n.v);
+    h += `<blockquote lang="nn">${marker(n.tekst, begrepsord(n))}</blockquote>`;
+    h += dl([['Versjon', esc(v.fra) + ' – ' + esc(v.til || 'i dag')], ['Teknisk dekning', n.dekning ? esc(n.dekning) + (n.dekningMerknad ? ' · ' + esc(n.dekningMerknad) : '') : (v.til ? '' : undefined)], ['Regel på enheten', n.harRegel ? 'ja' : 'nei']]);
+  } else if(n.type === 'del'){
+    h += dl([['Paragraf', esc(n.pnavn) + ' fra ' + esc(n.fra)], ['Modul', `<code>SupplerendeStonad2005.${esc(n.modul)}</code>`], ['Revisjon', n.revs > 1 ? `${n.rev} av ${n.revs}${n.sisteRev ? '' : ' (avløst, står uendret)'}` : '1'], ['Fingeravtrykk', `<code>${esc(n.avtrykk)}</code>`], ['Kode', a(n.url, n.fil.split('/').slice(-3).join('/') + ':' + n.linje)]]);
+    if(n.regler?.length) h += `<h3>Reglenes navn</h3><ul style="margin:0;padding-left:18px;font-size:13px">${n.regler.map(r => `<li>${esc(r)}</li>`).join('')}</ul>`;
+    if(n.tolkninger?.length) h += `<h3>Tolkninger</h3><ul style="margin:0;padding-left:18px;font-size:13px">${n.tolkninger.map(t => `<li>${esc(t.regel)}: ${esc(t.virkning)} (${esc(t.rb)})</li>`).join('')}</ul>`;
+  } else if(n.type === 'rb'){
+    h += `<p style="margin:4px 0 0;font-weight:500">${esc(n.tittel)}</p>`;
+    h += dl([['Avklaring', esc(n.avklaring)], ['Tolkningsresultat', esc(n.tolkningsresultat)], ['Virkeområde', esc(n.virkeomraade)], ['Posten', a(n.url, n.fil.split('/').pop())]]);
+    if(n.nevntI?.length) h += `<details><summary>Nevnt i ${n.nevntI.length} Haskell-filer</summary><ul style="margin:4px 0;padding-left:18px;font-size:12px">${n.nevntI.map(f => `<li>${a(`https://github.com/ttnesby/su-bakover-haskell/blob/${data.meta.sha}/${f}`, f.split('/').slice(-3).join('/'))}</li>`).join('')}</ul></details>`;
+  } else if(n.type === 'lov'){
+    h += dl([['I kraft', esc((n.ikraft||[]).join(', '))], ['Måte', esc((n.maate||[]).join(', '))], ['Paragrafer', esc((n.paragrafer||[]).join(', '))], ['Lovdata', a(n.url, n.lov)]]);
+  } else if(n.type === 'koreografi'){
+    h += `<p style="margin:4px 0 0;font-size:14px">${esc(n.om)}</p>`;
+    const enhet = n.nivaa >= 2 ? 'trinnet' : 'perioden';
+    h += dl([['Nivå', ({1: '1, måneden: paragrafene satt sammen til ett svar for én måned (RB-SU-018)', 2: '2, stønadsperioden: hver måned på nivå 1 holdt mot stønaden som er fastsatt (RB-SU-019)', 3: '3, tilbakekrevingen: nivå 2 med opplysningene som ble lagt til grunn holdt mot nivå 2 med de riktige, måned for måned, etter § 13 (RB-SU-020)'})[n.nivaa]], ['Gjelder', esc(n.fra) + ' – ' + esc(n.til || 'i dag')], ['Kode', a(n.url, n.fil.split('/').slice(-2).join('/'))]]);
+    h += `<h3>Versjonene ${enhet} anvender</h3><p style="margin:4px 0 0;font-size:13px">${n.versjonene.map(esc).join('<br>')}</p>`;
+    const sk = n.skifte;
+    if(sk){
+      h += `<h3>Skiftet fra ${enhet} før</h3><ul style="margin:4px 0;padding-left:18px;font-size:13px">${sk.byttet.map(b => `<li>${esc(b.fra || '–')} → ${esc(b.til || '–')}</li>`).join('')}</ul>`;
+      if(sk.lovene.length) h += `<p style="margin:4px 0 0;font-size:13px">Endringslovene: ${sk.lovene.map(l => lenke(byId.get('lov|' + l))).join(' ')}</p>`;
+      else h += `<p style="margin:4px 0 0;font-size:13px">Ingen endringslov: bare revisjonen modellen regner med, er en annen.</p>`;
+      if(sk.overganger.length){
+        h += `<h3>Ankeret: deler som gjelder i kraft av en overgangsbestemmelse</h3><p style="margin:4px 0;font-size:13px;color:var(--mut)">Perioden skifter på datoen; inne i versjonen avgjør ankeret i overgangsbestemmelsen hvilken delregel en sak får.</p>`;
+        h += `<ul style="margin:4px 0;padding-left:18px;font-size:13px">${sk.overganger.map(o => `<li>${esc(o.par)}: ${esc(o.deler.join(', '))} · ${esc(o.bestemmelse)}${o.rb ? ' · ' + lenke(byId.get('rb|' + o.rb)) : ''}</li>`).join('')}</ul>`;
+      }
+    }
+  } else if(n.type === 'ekstern'){
+    h += dl([['Lovdata', a(n.url, n.kilde)]]);
+  }
+  h += naboer(n);
+  i.innerHTML = h;
+  i.scrollTop = 0;
+}
+
+function søk(q){
+  q = q.trim().toLowerCase();
+  if(q.length < 2){ $('#hits').innerHTML = ''; return; }
+  const treff = [];
+  for(const n of data.nodes){
+    const hay = (etikett(n) + ' ' + (n.tekst||'') + ' ' + (n.tittel||'')).toLowerCase();
+    if(hay.includes(q)) treff.push(n);
+    if(treff.length > 60) break;
+  }
+  $('#hits').innerHTML = treff.map(n => `<li>${lenke(n)}</li>`).join('') || '<li style="font-size:13px;color:var(--mut)">Ingen treff</li>';
+}
+
+// Akseetikettene følger kameraet
+const etiketter = [];
+function lagEtiketter(){
+  const m = data.meta, box = $('#labels');
+  const y0 = -45;
+  // Kapitlet, «Kapittel3», som en klamme rett under aksen, og paragrafen under den slik koden kaller
+  // den, «FullStonad (§ 5)», skrått som en kolonneoverskrift, så navnene ikke går over hverandre.
+  for(const k of m.kapitler){ const s = document.createElement('span'); s.className = 'kap'; s.textContent = k.navn; box.append(s); etiketter.push({el:s, x:k.x, y:-14, z:0, akse:true, kap:true, fra:k.fra - m.W * .45, til:k.til + m.W * .45}); }
+  for(const p of m.paragrafer){ const s = document.createElement('span'); s.className = 'p'; s.textContent = p.navn; box.append(s); etiketter.push({el:s, x:p.x, y:-30, z:0, akse:true, skraa:true}); }
+  for(const a of m.aar){ if(a.aar % 2) continue; const s = document.createElement('span'); s.textContent = a.aar; box.append(s); etiketter.push({el:s, x:-m.W * .7, y:a.y, z:0, venstre:1.3}); }
+  const s = document.createElement('span'); s.textContent = 'Endringslovene'; box.append(s); etiketter.push({el:s, x:-m.W * 1.5, y:-45, z:0, venstre:1.5});
+  const p = planet();
+  for(const [navn, x, y, z] of [['Gjeldende lov', m.W * 20, p.y + m.T * 4, p.z], ['Biblioteket', m.W * 20, m.T * 14, 0]]){ const s = document.createElement('span'); s.className = 'plan'; s.textContent = navn; box.append(s); etiketter.push({el:s, x, y, z, bare:true}); }
+}
+const navnene = [];
+function lagNavn(){
+  const box = $('#navn');
+  for(const n of data.nodes){ const s = document.createElement('span'); s.className = n.type; s.textContent = n.kort; s.style.display = 'none'; box.append(s); navnene.push({el:s, n, vist:false}); }
+}
+function tegnNavn(w, h){
+  const vis = $('#etiketter').getAttribute('aria-pressed') === 'true';
+  const c = G.camera().position;
+  for(const e of navnene){
+    const n = e.n;
+    let ja = vis && synlig(n) && (bib && !valgt && !saken ? (n.type === 'lov' ? gaEndringen(n) : gjelder(n) || (avløstNå(n) && !!TOPP[n.type])) : gjelder(n) || iSaken(n) || (bib && valgt)) && (valgt ? nabo.has(n) : !saken || iSaken(n));
+    if(ja){ const d = Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z); ja = d < (bib && TOPP[n.type] ? 6000 : valgt || saken ? 2200 : NÆR[n.type]); }
+    let p;
+    if(ja){ p = G.graph2ScreenCoords(n.x, n.y, n.z); ja = p && p.x > -80 && p.x < w + 80 && p.y > -20 && p.y < h + 20; }
+    if(ja !== e.vist){ e.el.style.display = ja ? '' : 'none'; e.vist = ja; }
+    if(ja) e.el.style.transform = `translate(${Math.round(p.x + 7)}px,${Math.round(p.y - 7)}px)` + (bib && n.type === 'versjon' && gjelder(n) ? ' translate(calc(-50% - 7px),-22px)' : '');
+  }
+}
+function tegnEtiketter(){
+  if(!G || stille) return;
+  const w = innerWidth, h = innerHeight;
+  tegnNavn(w, h);
+  // Som bibliotek står paragrafnavnene under loven på dagen, og årene ved biblioteket.
+  const pl = planet(), dybde = (+$('#dybde').value - 1) * data.meta.Z;
+  for(const e0 of etiketter){
+    const e = !bib ? e0 : e0.akse ? {...e0, y: e0.y + pl.y - dybde, z: pl.z} : e0.venstre ? {...e0, x: e0.x - e0.venstre * data.meta.W} : e0;
+    const p = G.graph2ScreenCoords(e.x, e.y, e.z);
+    const vis = (bib ? !e.kap : !e.bare) && p && isFinite(p.x) && p.x > -50 && p.x < w + 50 && p.y > -20 && p.y < h + 20;
+    e.el.style.display = vis ? '' : 'none';
+    if(vis) e.el.style.transform = e.skraa ? `translate(${p.x}px,${p.y}px) translate(-100%,-50%) rotate(-40deg)` : `translate(${p.x}px,${p.y}px) translate(-50%,-50%)`;
+    if(vis && e.fra !== undefined){ const a = G.graph2ScreenCoords(e.fra, e.y, e.z), b = G.graph2ScreenCoords(e.til, e.y, e.z); e.el.style.width = Math.round(Math.hypot(b.x - a.x, b.y - a.y)) + 'px'; e.el.style.transform += ` rotate(${Math.atan2(b.y - a.y, b.x - a.x)}rad)`; }
+  }
+  requestAnimationFrame(tegnEtiketter);
+}
+
+// Saken fra koreografien (Lekeplass.Grafsaken på lekeplassen): svaret for hvert
+// nivå som er regnet, etter kontrakten i koreografi-tjeneste. Under et krav har
+// nivåene to svar, med det som ble lagt til grunn og med de riktige
+// opplysningene. Det grafen ikke har en node for, står i panelet.
+const NIVÅNAVN = {1: 'Måneden', 2: 'Stønadsperioden', 3: 'Tilbakekrevingen'};
+const MÅNEDENE = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
+// «§ 9 fra 1. januar 2015, revisjon 2»: paragrafen, dagen og revisjonen.
+function lesVersjonen(navn){
+  const m = navn.match(/^(§ \d+) fra (\d+)\. (\S+) (\d{4})(?:, revisjon (\d+))?$/), k = m ? MÅNEDENE.indexOf(m[3]) + 1 : 0;
+  return k ? {par: m[1], fra: `${m[4]}-${String(k).padStart(2, '0')}-${m[2].padStart(2, '0')}`, rev: +(m[5] || 1)} : null;
+}
+// «§ 5 første ledd bokstav a» står uten punktum når leddet har ett; grafen navngir punktumet.
+function medHenvisningen(noder, navn){
+  const uten = n => n.navn.replace(/ \S+ punktum/, '');
+  const treff = noder.find(n => n.navn === navn), ene = /punktum/.test(navn) ? [] : noder.filter(n => uten(n) === navn);
+  return treff || (ene.length === 1 ? ene[0] : null);
+}
+const endene = (id, art) => (ut.get(id) || []).filter(l => l.art === art).map(l => typeof l.target === 'object' ? l.target : byId.get(l.target));
+// Trinnet eller perioden: noden på nivået som gjelder dagen, blant dem som anvender versjonene svaret brukte.
+function trinnet(nr, versjoner, d){
+  const med = data.nodes.filter(n => n.type === 'koreografi' && n.nivaa === nr && versjoner.every(v => endene(n.id, 'koreografi').some(t => t.id === v)));
+  return med.find(n => n.fra <= d && (!n.til || d < n.til)) || med[0];
+}
+function løsSvaret(nr, svar, d){
+  const f = svar.forklaringen, a = f.anvendelsen, noder = new Set(), mangler = new Set();
+  const legg = (n, hva) => { if(n) noder.add(n); else mangler.add(hva); };
+  const versjonene = new Map();
+  for(const navn of f.versjonene || []){
+    const v = lesVersjonen(navn);
+    if(v){ versjonene.set(v.par, v); legg(byId.get(`v|${v.par}|${v.fra}`), navn); } else mangler.add(navn);
+  }
+  if(nr === 1){ if(a) legg(byId.get('k|' + a.perioden), 'Koreografien fra ' + a.perioden); }
+  else legg(trinnet(nr, [...versjonene.values()].map(v => `v|${v.par}|${v.fra}`), d), 'Koreografien for ' + NIVÅNAVN[nr].toLowerCase());
+  const rbene = (f.beslutningene || []).map(b => b.id);
+  for(const del of f.delene || []){
+    const par = '§ ' + del.paragraf, v = versjonene.get(par);
+    // Kravet har også delene bak den riktige stønaden; de hører til nivåene under.
+    if(nr > 1 && !v) continue;
+    rbene.push(...(del.beslutningene || []));
+    if(!v) continue;
+    const id = `d|${par}|${v.fra}|${v.rev}|${del.navn}`;
+    legg(byId.get(id), `${del.navn} (${par})`);
+    // Måneden har henvisningene i anvendelsen. På nivåene over leses de av delen,
+    // og delens egne kanter sier hvilken ordlyd en henvisning peker på.
+    if(nr > 1) for(const h of new Set([del.henvisning, ...(del.avgjorende || []).flatMap(l => l.henvisninger || [])])){
+      if(!h || !h.startsWith(par + ' ')) continue;
+      legg(medHenvisningen(endene(id, 'hjemmel'), h) || medHenvisningen(data.nodes.filter(n => n.v === `v|${par}|${v.fra}`), h), `${h} (${v.fra})`);
+    }
+  }
+  // En henvisning kan peke på eldre ordlyd, i kraft av en overgangsbestemmelse; den versjonen hører også til saken.
+  if(nr === 1) for(const h of a?.henvisningene || []){
+    const [par, fra] = h.versjon.split('/'), vid = `v|${par}|${fra}`;
+    legg(byId.get(vid), h.versjon);
+    legg(medHenvisningen(data.nodes.filter(n => n.v === vid), h.henvisning), `${h.henvisning} (${fra})`);
+  }
+  for(const b of new Set(rbene)) legg(byId.get('rb|' + b), b);
+  return {noder, mangler, tekst: svar.kortSvar};
+}
+function visSaken(sak){
+  const nivåene = sak?.nivaaene || [], a = nivåene.find(n => n.nivaa === 1)?.svarene.map(s => s.svar.forklaringen?.anvendelsen).find(Boolean);
+  if(!a){ glemSaken(); return; }
+  if(spiller) spill(false);
+  saken = {dag: a.virkningsdato, valgt: null, noder: new Set(),
+    nivåene: nivåene.map(n => ({nr: n.nivaa, svarene: n.svarene.map(s => ({med: s.med, ...løsSvaret(n.nivaa, s.svar, a.virkningsdato)}))}))};
+  settDag(a.virkningsdato, 'Saken: ' + a.virkningsdato);
+  visNivået(null);
+}
+// Fremhever nodene på nivået, eller på alle nivåene.
+function visNivået(nr){
+  saken.valgt = nr;
+  saken.noder = new Set(viste().flatMap(n => n.svarene.flatMap(s => [...s.noder])));
+  for(const n of saken.noder) visFram(n);
+  valgt = null; nabo.clear();
+  oppdater(); visSakensInfo();
+  sikteMot([...saken.noder]);
+}
+// Nivåene som vises, det høyeste først.
+const viste = () => saken.nivåene.filter(n => saken.valgt === null || n.nr === saken.valgt).sort((a, b) => b.nr - a.nr);
+// Kameraet fra samme kant som oversikten, så nær at nodene får plass mellom panelene.
+// (zoomToFit regner retningen fra origo, og ser grafen fra en tilfeldig kant.)
+function sikteMot(ns){
+  if(!ns.length) return;
+  const m = data.meta, lo = {x: Infinity, y: Infinity, z: Infinity}, hi = {x: -Infinity, y: -Infinity, z: -Infinity};
+  for(const p of ns.map(plassen)) for(const k of ['x', 'y', 'z']){ lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
+  const c = {x: (lo.x + hi.x) / 2, y: (lo.y + hi.y) / 2, z: (lo.z + hi.z) / 2};
+  const r = Math.max(Math.hypot(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z) / 2, m.W);
+  const d = bib ? bibliotekblikket() : {x: m.W * 15.1, y: m.T * 18, z: m.W * 28.3}, l = Math.hypot(d.x, d.y, d.z);
+  const avstand = 1.6 * r / Math.sin(G.camera().fov * Math.PI / 360);
+  G.cameraPosition({x: c.x + d.x / l * avstand, y: c.y + d.y / l * avstand, z: c.z + d.z / l * avstand}, c, 900);
+}
+function glemSaken(){
+  if(!saken) return;
+  saken = null; valgt = null; nabo.clear(); $('#info').hidden = true;
+  if(dag !== null) $('#datov').textContent = 'I kraft ' + dag;
+  oppdater();
+}
+function visSakensInfo(){
+  const i = $('#info'); i.hidden = false;
+  const grupper = [['Koreografien', ['koreografi']], ['Versjonene', ['versjon']], ['Delene i Haskell', ['del']], ['Leddene, punktumene og bokstavene', ['ledd', 'punktum', 'bokstav']], ['Regelbeslutningene', ['rb']]];
+  const nivåene = viste(), flere = saken.nivåene.length > 1, toSvar = nivåene.some(n => n.svarene.length > 1);
+  const ulike = nivåene.some(n => n.svarene.some(s => [...s.noder].some(x => n.svarene.some(t => !t.noder.has(x)))));
+  let h = `<button id="x" aria-label="Glem saken">×</button><div class="t">Saken fra koreografien</div><h2>${esc(nivåene[0].svarene[0].tekst || 'Saken')}</h2>`;
+  h += `<dl><dt>Virkningsdato</dt><dd style="margin:0">${esc(saken.dag)}</dd></dl>`;
+  if(flere) h += `<div class="row" role="group" aria-label="Nivået">${[null, ...saken.nivåene.map(n => n.nr).sort()].map(nr => `<button class="chip" data-nivaa="${nr ?? ''}" aria-pressed="${saken.valgt === nr}">${nr === null ? 'Alle nivåene' : NIVÅNAVN[nr]}</button>`).join('')}</div>`;
+  h += `<p style="font-size:13px;color:var(--mut);margin:6px 0 0">Det svaret brukte er fremhevet: koreografien, versjonen og revisjonen av hver paragraf, delene som ga svaret, enhetene begrunnelsen henviser til, og regelbeslutningene det hviler på.${toSvar ? ' Måneden er regnet to ganger, med det som ble lagt til grunn og med de riktige opplysningene. ' + (ulike ? 'Det bare det ene regnestykket brukte, er merket.' : 'Begge regnestykkene brukte det samme; bare tallene skiller dem.') : ''}</p>`;
+  for(const niv of nivåene){
+    const ns = [...new Set(niv.svarene.flatMap(s => [...s.noder]))].sort((a, b) => (a.nr || 0) - (b.nr || 0) || String(a.id).localeCompare(String(b.id), 'nb', {numeric: true}));
+    // Det bare ett av de to regnestykkene brukte.
+    const merket = n => { const i = niv.svarene.filter(s => s.noder.has(n)); return i.length < niv.svarene.length ? `<span class="tag">bare ${esc(i[0].med)}</span>` : ''; };
+    let d = niv.svarene.length > 1 ? `<dl>${niv.svarene.map(s => `<dt>${esc(s.med)}</dt><dd style="margin:0">${esc(s.tekst)}</dd>`).join('')}</dl>` : flere && niv !== nivåene[0] ? `<p style="font-size:13px;margin:4px 0">${esc(niv.svarene[0].tekst)}</p>` : '';
+    for(const [navn, typer] of grupper){
+      const g = ns.filter(n => typer.includes(n.type));
+      if(g.length) d += `<h3>${esc(navn)} · ${g.length}</h3><ul class="nb" style="list-style:none;margin:0;padding:0">${g.map(n => `<li>${lenke(n)}${merket(n)}</li>`).join('')}</ul>`;
+    }
+    const mangler = [...new Set(niv.svarene.flatMap(s => [...s.mangler]))];
+    if(mangler.length) d += `<details><summary>Ikke i grafen · ${mangler.length}</summary><ul style="margin:4px 0;padding-left:18px;font-size:12px">${mangler.map(m => `<li>${esc(m)}</li>`).join('')}</ul></details>`;
+    h += flere ? `<section><h2 style="font-size:15px;margin:16px 0 0;padding-top:10px;border-top:1px solid var(--line)">${NIVÅNAVN[niv.nr]}</h2>${d}</section>` : d;
+  }
+  h += `<div class="row"><button class="chip" id="glem">Glem saken</button></div>`;
+  i.innerHTML = h;
+  i.scrollTop = 0;
+}
+// Dagen grafen viser; skyveren står på den siste versjonsdatoen på eller før dagen.
+function settDag(d, tekst){
+  const ds = datoer(), sl = $('#dato'), dagenFør = dag;
+  dag = d;
+  sl.value = Math.max(0, ds.findLastIndex(x => x <= d));
+  $('#datov').textContent = tekst || ('I kraft ' + d);
+  $('#alle').setAttribute('aria-pressed', 'false');
+  if(bib) plasser(dagenFør);
+}
+function alleVersjoner(){ dag = null; $('#datov').textContent = 'Alle versjoner'; $('#alle').setAttribute('aria-pressed', 'true'); }
+
+// På lekeplassen står grafen i en ramme som skjules når en annen visning er
+// valgt. Rammen sier fra (index.js der): skjult står grafen stille, vist tegnes
+// den på nytt i rammens størrelse. Fra koreografien kommer saken.
+function stå(){ if(stille || !G) return; stille = true; G.pauseAnimation(); }
+function fortsett(){
+  if(!G) return;
+  if(innerWidth && innerHeight) G.width(innerWidth).height(innerHeight);
+  if(stille){ stille = false; G.resumeAnimation(); tegnEtiketter(); }
+}
+let ventendeSak = null;
+addEventListener('message', e => {
+  if(e.source !== parent || e.origin !== location.origin) return;
+  const m = e.data || {};
+  if(m.lovgraf === 'skjult') stå();
+  else if(m.lovgraf === 'vist') fortsett();
+  else if(m.lovgraf === 'saken'){ if(G) visSaken(m.sak); else ventendeSak = m.sak; }
+});
+
+function datoer(){
+  const d = new Set(); for(const n of data.nodes) if(n.type === 'versjon') d.add(n.fra);
+  return [...d].sort();
+}
+
+async function start(){
+  data = await hent();
+  $('#load').remove();
+  $('#sha').textContent = data.meta.sha.slice(0, 7);
+  for(const n of data.nodes){ n.ax = n.x; n.ay = n.y; n.az = n.z; n.fx = n.x; n.fy = n.y; n.fz = n.z; byId.set(n.id, n); }
+  for(const l of data.links){ (ut.get(l.source) || ut.set(l.source, []).get(l.source)).push(l); (inn.get(l.target) || inn.set(l.target, []).get(l.target)).push(l); }
+  // Regelbeslutningene foran står i trapp der de ellers ville stått oppå hverandre.
+  let forrigeRb = null;
+  for(const n of data.nodes.filter(n => n.type === 'rb').sort((a, b) => a.ax - b.ax)){ n.trapp = forrigeRb && n.ax - forrigeRb.ax < 40 ? (forrigeRb.trapp + 1) % 4 : 0; forrigeRb = n; }
+  lesFarger();
+  const el = $('#scene');
+  G = ForceGraph3D({controlType:'orbit'})(el)
+    .backgroundColor(farger['--bg'])
+    .graphData(data)
+    .nodeId('id')
+    .nodeVal(størrelsen)
+    .nodeRelSize(4)
+    .nodeOpacity(1)
+    .nodeResolution(10)
+    .nodeLabel(n => `<div style="font:13px Inter,sans-serif;max-width:340px;white-space:normal;background:${esc(farger['--bg'])};color:${esc(farger['--ink'])};padding:6px 8px;border-radius:6px;border:1px solid ${esc(farger['--line'])}"><b>${esc(etikett(n))}</b>${n.tekst ? '<br>' + esc(n.tekst.length > 220 ? n.tekst.slice(0, 220) + ' …' : n.tekst) : ''}</div>`)
+    .linkLabel(l => l.art === 'periodeskifte' ? `<div style="font:13px Inter,sans-serif;max-width:340px;white-space:normal;background:${esc(farger['--bg'])};color:${esc(farger['--ink'])};padding:6px 8px;border-radius:6px;border:1px solid ${esc(farger['--line'])}"><b>Periodeskifte</b><br>${esc(l.byttet.join(', '))} bytter versjon${l.anker ? '<br>Et anker velger inne i versjonen' : ''}</div>` : l.ord ? `<div style="font:13px Inter,sans-serif;max-width:340px;white-space:normal;background:${esc(farger['--bg'])};color:${esc(farger['--ink'])};padding:6px 8px;border-radius:6px;border:1px solid ${esc(farger['--line'])}"><b>${l.art === 'ordbruk' ? 'Ordbruk' : 'Forbindelse'} «${esc(l.ord)}»</b><br>${esc(etikett(typeof l.source === 'object' ? l.source : byId.get(l.source)))} → ${esc(etikett(typeof l.target === 'object' ? l.target : byId.get(l.target)))}</div>` : '')
+    .linkWidth(l => (KANT[l.art] || [0,0,.2])[2])
+    .linkOpacity(1)
+    .linkDirectionalArrowLength(l => l.art === 'forrige' || l.art === 'endring' || l.art === 'periodeskifte' ? 4 : 0)
+    .linkDirectionalArrowRelPos(1)
+    .linkCurvature(l => l.art === 'forbindelse' ? .25 : l.art === 'ordbruk' ? -.2 : 0)
+    .cooldownTicks(0)
+    .warmupTicks(0)
+    .enableNodeDrag(false)
+    .onNodeClick(n => fokus(n))
+    .onBackgroundClick(() => { valgt = null; nabo.clear(); if(saken) visSakensInfo(); else $('#info').hidden = true; oppdater(); })
+    .width(innerWidth).height(innerHeight);
+  G.d3Force('charge').strength(-18); G.d3Force('link').distance(18);
+
+  const ds = datoer(); const sl = $('#dato'); sl.max = ds.length - 1;
+  if(ds.some(d => d <= STARTDAG)) settDag(STARTDAG); else sl.value = ds.length - 1;
+  oppdater();
+  hjem();
+  lagEtiketter(); lagNavn(); tegnEtiketter();
+
+  sl.addEventListener('input', () => { spill(false); gåTil(+sl.value); });
+  $('#sombib').addEventListener('change', e => somBibliotek(e.target.checked));
+  $('#forrige').addEventListener('click', () => { spill(false); gåTil(+sl.value - 1); });
+  $('#neste').addEventListener('click', () => { spill(false); gåTil(+sl.value + 1); });
+  $('#spill').addEventListener('click', () => spill(!spiller));
+  $('#alle').addEventListener('click', () => { alleVersjoner(); oppdater(); });
+  $('#lag').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; på[b.dataset.k] = !på[b.dataset.k]; b.setAttribute('aria-pressed', på[b.dataset.k]); oppdater(); });
+  $('#dybde').addEventListener('change', oppdater);
+  $('#kraft').addEventListener('click', e => { const fri = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', fri); settAkser(!fri); $('#labels').style.display = fri ? 'none' : ''; });
+  $('#etiketter').addEventListener('click', e => e.currentTarget.setAttribute('aria-pressed', e.currentTarget.getAttribute('aria-pressed') !== 'true'));
+  $('#hjem').addEventListener('click', () => { valgt = null; nabo.clear(); $('#info').hidden = true; oppdater(); hjem(); });
+  $('#sok').addEventListener('input', e => søk(e.target.value));
+  $('#info').addEventListener('mouseover', e => { const li = e.target.closest('li[data-ord]'); lys(li ? li.dataset.ord : null); });
+  $('#info').addEventListener('mouseleave', () => lys(null));
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button[data-id]'); if(b){ const n = byId.get(b.dataset.id); if(n) fokus(n); return; }
+    const nivå = e.target.closest('button[data-nivaa]'); if(nivå && saken){ visNivået(nivå.dataset.nivaa ? +nivå.dataset.nivaa : null); return; }
+    if(e.target.id === 'glem' || (e.target.id === 'x' && saken && !valgt)){ glemSaken(); return; }
+    if(e.target.id === 'x'){ valgt = null; nabo.clear(); if(saken) visSakensInfo(); else $('#info').hidden = true; oppdater(); }
+  });
+  // En skjult ramme kan få størrelsen 0 × 0; da står grafen som den sto.
+  addEventListener('resize', () => { if(innerWidth && innerHeight) G.width(innerWidth).height(innerHeight); });
+  if(ventendeSak){ visSaken(ventendeSak); ventendeSak = null; }
+  if(parent !== window) parent.postMessage({lovgraf: 'klar'}, location.origin);
+  new MutationObserver(() => { lesFarger(); G.backgroundColor(farger['--bg']); oppdater(); }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { lesFarger(); G.backgroundColor(farger['--bg']); oppdater(); });
+}
+start().catch(e => { const l = $('#load'); if(l) l.textContent = 'Kunne ikke laste grafen: ' + e.message; });
+}
+</script>
+</body>
+</html>

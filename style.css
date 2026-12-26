@@ -1,0 +1,636 @@
+:root {
+  --bg: #f6f5f1;
+  --panel: #ffffff;
+  --ink: #1d1d1b;
+  --dim: #6b6a64;
+  --line: #dddbd3;
+  --accent: #2f5d8a;
+  --treff: #fff1b8;
+  --treff-kant: #e0b400;
+  /* der en regel trenger en opplysning som mangler */
+  --mangler-treff: #fde4cf;
+  --mangler-treff-kant: #d9822b;
+  --ok: #2e7d4f;
+  /* stønaden med de riktige opplysningene; den utbetalte er --ok */
+  --riktig: #8259b5;
+  --mangler: #a86a00;
+  --feil: #b3261e;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+
+.lastefeil { margin: 16px; padding: 12px; border: 1px solid var(--feil); border-radius: 8px; color: var(--feil); background: #fff; }
+
+.side { display: flex; flex-direction: column; height: 100vh; }
+
+.topp { padding: 14px 20px 10px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.topp h1 { margin: 0; font-size: 20px; }
+.overskriftslinje { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.overskriftslinje:not(:last-child) { margin-bottom: 10px; }
+.velgere { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.kapitlene { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 10px; }
+.kapittel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.startpunktene { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.startpunkt { border: 1px solid var(--accent); background: #eef3f8; color: var(--accent); border-radius: 14px; padding: 3px 12px; font: 13px var(--sans); cursor: pointer; }
+.startpunkt.valgt { background: var(--accent); color: #fff; }
+.tegnforklaring { display: flex; gap: 6px; align-items: center; margin: -4px 0 10px; }
+.tegnforklaring .fane { cursor: default; font-size: 12px; }
+.kapittelnavn { font-size: 12px; color: var(--dim); margin-right: 2px; cursor: help; }
+.fane { border: 1px solid var(--line); background: var(--panel); padding: 3px 8px; border-radius: 6px; cursor: pointer; font: 13px var(--sans); min-width: 40px; }
+.fane.kjorbar { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.fane.kode { background: var(--bg); }
+.fane.ordlyd { background: var(--bg); color: var(--dim); border-style: dashed; }
+.fane.valgt, .fane.valgt.kjorbar { background: var(--accent); border-color: var(--accent); color: #fff; border-style: solid; }
+.tittel { font-size: 15px; }
+.dato input { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; }
+.versjon { color: var(--dim); font-size: 14px; }
+.til-siste { display: block; margin-top: 8px; border: 1px solid var(--accent); background: #eef3f8; color: var(--accent); border-radius: 14px; padding: 3px 12px; font: 13px var(--sans); font-style: normal; cursor: pointer; }
+
+.rammer { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; padding: 12px; }
+@media (max-width: 1100px) {
+  .side { height: auto; }
+  .rammer { grid-template-columns: 1fr; }
+  .ramme { max-height: 80vh; }
+}
+
+.ramme { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow: auto; min-height: 0; }
+.ramme h2 { margin: 0 0 8px; font-size: 16px; display: flex; align-items: center; gap: 8px; position: sticky; top: -12px; background: var(--panel); padding: 4px 0; }
+.ramme h3 { font-size: 14px; margin: 14px 0 6px; }
+.nr { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; }
+.meta { color: var(--dim); font-size: 13px; }
+.tom { color: var(--dim); font-style: italic; }
+
+/* De fire lagene: rettskilden, tolkningen, rettsregelen og saken */
+.ramme h2 .nr { width: 20px; height: 20px; font-size: 11px; }
+.ramme h2 .lagnavn + .nr { margin-left: 10px; }
+.ramme.saken { border-style: dashed; background: #fbfaf7; }
+.ramme.saken h2 { background: #fbfaf7; }
+.lagtekst { margin: -4px 0 10px; }
+
+/* Hjelpeknappen i overskriften og popoveren den åpner. Popoveren står midt
+   på siden, der nettleseren legger den, og ruller når skjermen er lav. */
+.hjelp { width: 20px; height: 20px; padding: 0; border: 1px solid var(--accent); border-radius: 50%; background: #eef3f8; color: var(--accent); font: 600 12px/1 var(--sans); cursor: pointer; }
+.hjelp:hover { background: var(--accent); color: #fff; }
+.hjelpetekst { width: min(38rem, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font-size: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); }
+.hjelpetekst h3 { margin-top: 0; }
+.hjelpetekst p { margin: 8px 0; }
+.hjelpetekst ul, .hjelpetekst ol { margin: 8px 0; padding-left: 1.4em; }
+.hjelpetekst .tegnliste { list-style: none; padding: 0; display: grid; gap: 4px; }
+.tegnliste li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; align-items: center; }
+.tegnplass { text-align: center; }
+.stripeprove { display: inline-block; width: 18px; height: 14px; vertical-align: -2px; border-bottom: 1px solid var(--line); }
+.stripeprove.rett { background: var(--ok); border-radius: 3px 3px 0 0; }
+.stripeprove.ingen { background: repeating-linear-gradient(135deg, transparent 0 5px, #dfe7f0 5px 7px); }
+.stripeprove.mangler { background: repeating-linear-gradient(135deg, transparent 0 5px, #f6e2c0 5px 7px); }
+.stripeprove.feil { background: #fbeceb; }
+.sannhetstabeller { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.hjelpetekst h3:not(:first-child) { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.formene { border-collapse: collapse; width: 100%; font-size: 13px; }
+.formene th, .formene td { border-bottom: 1px solid var(--line); padding: 3px 8px 3px 0; text-align: left; vertical-align: top; }
+.formene tbody th { font-weight: 400; color: var(--dim); }
+.eksempelet td { font: 12.5px var(--mono); white-space: pre-wrap; }
+.sannhetstabell { border-collapse: collapse; font-size: 12.5px; }
+.sannhetstabell th, .sannhetstabell td { border: 1px solid var(--line); padding: 2px 6px; text-align: center; }
+.sannhetstabell th { background: var(--bg); font-weight: 600; }
+.sannhetstabell thead th:first-child { color: var(--accent); }
+.sannhetstabell td.gitt { background: var(--treff-kant); }
+.sannhetstabell .status { top: 0; }
+
+/* Lag 1 og 2: lovteksten, og regelbeslutningene på leddene de tolker */
+.tekst-og-tolkning { display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem; column-gap: 10px; row-gap: 4px; }
+.tekst-og-tolkning .kolonne { border-bottom: 1px solid var(--line); padding-bottom: 2px; margin-bottom: 4px; }
+.leddet { font-family: var(--serif); font-size: 15.5px; padding: 4px 6px 8px 1.9em; text-indent: -1.4em; border-radius: 4px; }
+.leddet > * { text-indent: 0; }
+.leddet.treff { background: var(--treff); }
+.leddet.mangler-treff { background: var(--mangler-treff); outline: 1px dashed var(--mangler-treff-kant); }
+.leddnr { display: inline-block; width: 1.4em; color: var(--dim); }
+.stripe { border-left: 3px solid #eadfb8; padding: 4px 0 8px 8px; display: flex; flex-direction: column; gap: 4px; min-height: 1.5em; }
+.andre-steder { padding: 6px 0 0 6px; }
+.punktum { border-radius: 3px; transition: background 0.2s; }
+.punktum.treff { background: var(--treff); box-shadow: 0 0 0 2px var(--treff); }
+.punktum.mangler-treff { background: var(--mangler-treff); box-shadow: 0 0 0 2px var(--mangler-treff); text-decoration: underline dashed var(--mangler-treff-kant); text-underline-offset: 3px; }
+.bokstav { display: block; padding-left: 1.2em; border-radius: 3px; }
+.bokstav.treff { background: var(--treff); }
+.bokstav.mangler-treff { background: var(--mangler-treff); outline: 1px dashed var(--mangler-treff-kant); }
+.overgang { font-family: var(--serif); border-left: 3px solid var(--line); padding: 2px 10px; margin: 12px 0; }
+.overgang h3 { font-family: var(--sans); }
+.overgang.treff { border-left-color: var(--treff-kant); background: var(--treff); }
+.brikke { display: flex; flex-direction: column; align-items: flex-start; gap: 0; text-align: left; border: 1px solid var(--line); border-left-width: 3px; background: var(--panel); border-radius: 0 6px 6px 0; padding: 3px 8px; font: 12.5px/1.35 var(--sans); cursor: pointer; }
+.brikke strong { font-size: 13px; }
+.brikke-linje { color: var(--dim); }
+.brikke.ikke-godkjent { border-left-color: var(--mangler); }
+.brikke.ikke-godkjent .avklaring { color: var(--mangler); }
+.brikke.godkjent { border-left-color: var(--ok); }
+.brikke.godkjent .avklaring { color: var(--ok); }
+.brikke.aapen, .brikke:hover { background: #fdf6e3; }
+.brikkepost { margin-top: 10px; padding: 0 0 4px; border-top: 1px solid var(--line); }
+.brikkepost-topp { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+.brikkepost .post { max-height: none; }
+.lukk { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 2px 10px; font: 12px var(--sans); cursor: pointer; }
+
+/* Lag 3: rettsregelen, som regeltreet eller transformert til kode */
+.bryter { display: inline-flex; margin: 0 0 8px; border: 1px solid var(--accent); border-radius: 6px; overflow: hidden; }
+.bryter .valg { border: 0; background: var(--panel); color: var(--accent); padding: 3px 12px; font: 13px var(--sans); cursor: pointer; }
+.bryter .valg.valgt { background: var(--accent); color: #fff; font-weight: 600; }
+.del { margin: 0 0 14px; }
+.del h3 { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; }
+.delstatus { font-size: 12px; font-weight: 600; padding: 0 8px; border-radius: 10px; }
+.delstatus.holder { color: var(--ok); background: #eef6f1; }
+.delstatus.faller { color: var(--feil); background: #fbeceb; }
+.regel { border-left: 2px solid var(--line); padding: 2px 0 4px 10px; margin: 4px 0; font-size: 14px; }
+.regel.anvendt { border-left-color: var(--ok); background: #f4faf6; }
+.regelhode { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--dim); }
+.regelbokstav { font: 600 13px var(--mono); color: var(--ink); }
+.rolle { font-weight: 600; color: var(--ink); }
+.henvisning { font-size: 12px; color: var(--dim); }
+.merke { font-size: 12px; color: var(--dim); font-style: italic; }
+.anvendt-merke { font-size: 11.5px; font-weight: 600; color: var(--ok); }
+.vilkaaret, .folgen, .ellers { margin: 2px 0; }
+.kobling { color: var(--dim); font-size: 13px; }
+.sammensatt > .kobling { display: flex; align-items: center; gap: 6px; }
+.regeltekst { margin: 0 0 4px; font-size: 14px; }
+.grunnlagene { margin: 0; padding-left: 1.4em; }
+/* Rettsregelen transformert til logikk: atomene, vilkårene og utfallene, med
+   verdien i sterk Kleene-logikk etter en kjøring */
+.logikkdel { margin: 4px 0 8px; }
+.logikkdel > .kobling { margin: 4px 0 2px; }
+table.logikk { border-collapse: collapse; font-size: 13px; width: 100%; }
+table.logikk td { padding: 1px 8px 1px 0; vertical-align: baseline; }
+table.logikk .symbol { font: 600 13px var(--mono); white-space: nowrap; }
+table.logikk .formel, table.logikk .utsagn { font-family: var(--mono); overflow-wrap: anywhere; width: 100%; }
+table.logikk .henvisning { font-family: var(--sans); }
+table.logikk .henvisning, table.logikk .naar { color: var(--dim); font-size: 12px; }
+table.logikk .utfallslinje { width: 100%; }
+table.logikk tr.linje.holder { background: var(--treff); box-shadow: inset 3px 0 0 var(--treff-kant); }
+table.logikk .kleene { text-align: center; min-width: 1.6em; }
+.utelukkelsene p { margin: 0 0 2px; font-size: 12px; color: var(--dim); }
+.unntakene { margin: 4px 0 0 6px; }
+.unntakene > .kobling { margin: 4px 0 0; }
+.sammensatt > .inni, .begrep > .inni { margin: 0; padding-left: 1.1em; list-style: none; }
+.inni > li { margin: 1px 0; }
+.atom { display: flex; align-items: baseline; gap: 6px; }
+.atomtekst { flex: 1; min-width: 0; }
+.atomtekst > span { margin-left: 6px; }
+.sammenligning { font: 11.5px var(--mono); color: var(--dim); }
+.verdi { color: var(--dim); }
+.tillegg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.ordlyd { font-size: 11px; padding: 0 6px; border-radius: 8px; white-space: nowrap; }
+.ordlyd.sitert { background: #e6eef6; color: var(--accent); }
+.ordlyd.omskrevet { background: #eeede8; color: var(--dim); }
+.ordlyd.tolket { background: #fdf0d8; color: var(--mangler); }
+.rb { border: 1px solid var(--mangler); color: var(--mangler); background: var(--panel); border-radius: 6px; padding: 0 5px; font: 11.5px var(--sans); cursor: pointer; }
+.rb.aapen { background: #fdf0d8; }
+.status { position: relative; top: 2px; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; font-size: 11px; font-weight: 700; color: #fff; flex: none; }
+.status.holder { background: var(--ok); }
+.status.faller { background: var(--feil); }
+.status.mangler { background: var(--mangler); }
+
+/* Rettsregelen transformert til kode */
+.kode { margin: 0; font: 12.5px/1.45 var(--mono); white-space: pre; }
+.linje { display: block; padding-right: 8px; }
+.linje.treff { background: var(--treff); box-shadow: inset 3px 0 0 var(--treff-kant); }
+.linje.mangler-treff { background: var(--mangler-treff); box-shadow: inset 3px 0 0 var(--mangler-treff-kant); }
+.lnr { display: inline-block; width: 3.2em; color: #aaa69a; text-align: right; padding-right: 1em; user-select: none; }
+
+/* Lag 4: saken */
+.eksempler { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
+.eksempel { border: 1px solid var(--line); background: var(--bg); border-radius: 14px; padding: 3px 10px; font: 13px var(--sans); cursor: pointer; text-align: left; }
+.eksempel:hover { border-color: var(--accent); }
+.eksempel.valgt { border-color: var(--accent); background: #eef3f8; color: var(--accent); font-weight: 600; }
+.veiledning { margin-bottom: 12px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 8px; background: #f3f7fb; }
+.veiledning h3 { margin: 0 0 4px; }
+.veiledning p { margin: 0 0 8px; font-size: 14px; }
+.fra-koreografien { margin-bottom: 12px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 8px; background: #f3f7fb; }
+.fra-koreografien h3 { margin: 6px 0 4px; }
+.fra-koreografien > .meta { margin: 0 0 8px; font-size: 13px; }
+.premissene { margin: 0 0 8px; font-size: 14px; }
+.premissene dt { font-weight: 600; }
+.premissene dd { margin: 0 0 4px; }
+.veiledningssakene { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.skjema { display: grid; gap: 8px; }
+.felt { display: grid; gap: 2px; }
+.etikett { font-size: 13px; font-weight: 600; }
+.felt select, .felt input { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; }
+.felt.ukjent select, .felt.ukjent input { border-style: dashed; color: var(--dim); background: var(--bg); }
+/* Enheten står fast etter beløpet, og månedsbeløpet av et årsbeløp under. */
+.belopsfelt { display: grid; grid-template-columns: minmax(0, 1fr) 4.6em; gap: 2px 8px; align-items: center; }
+.enhet-tekst { font-size: 13px; color: var(--dim); white-space: nowrap; }
+.maanedshjelp { grid-column: 1 / -1; font-size: 12px; color: var(--dim); }
+.maanedshjelp:empty { display: none; }
+.kjede { display: block; margin: 0 0 4px; padding: 6px 12px; border: 1px dashed var(--accent); border-radius: 6px; background: #eef3f8; color: var(--accent); font: 600 13px var(--sans); cursor: pointer; }
+.kjeden { margin: 0 0 12px; }
+.kjedeverdiene { margin: 0; padding-left: 1.2em; font-size: 13px; color: var(--dim); }
+.felt.fra-kjeden input { border-color: var(--accent); background: #eef3f8; }
+.kilde { font-size: 12px; color: var(--accent); }
+.kilde.sjekkes { color: var(--mangler); font-weight: 600; }
+.felt.sjekk input, .felt.sjekk select { border: 2px solid var(--mangler); background: #fdf4e3; }
+.kjedeverdiene .mangler { color: var(--mangler); }
+.allesakene { margin: 0 0 12px; font-size: 13px; }
+.allesakene summary { cursor: pointer; color: var(--dim); margin-bottom: 6px; }
+.kjor { margin: 12px 0; padding: 8px 22px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: 600 15px var(--sans); cursor: pointer; }
+.svar { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--ok); background: #eef6f1; }
+.svar strong { font-size: 15px; }
+.svar.trenger { border-left-color: var(--mangler); background: #fdf4e3; }
+.svar.feil { border-left-color: var(--feil); background: #fbeceb; }
+.forklaring { padding-left: 1.2em; }
+.forklaring > li { margin-bottom: 8px; }
+.forklaring ul { padding-left: 1.1em; margin: 2px 0; }
+.forklaring li li { font-size: 14px; }
+.delnavn { font-weight: 600; }
+.etter-overgang { background: var(--treff); }
+.svarblokk { display: grid; gap: 8px; margin-bottom: 14px; }
+.svarplass { margin: 0 0 14px; }
+.etter-overgangen { padding: 6px 12px; border-left: 4px solid var(--treff-kant); background: var(--treff); border-radius: 8px; font-size: 14px; }
+.beslutningene { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.beslutningene > .meta { flex-basis: 100%; }
+.beslutning { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 3px 8px; font: 13px var(--sans); cursor: pointer; text-align: left; }
+.beslutning.ikke-godkjent { border-color: var(--mangler); color: var(--mangler); }
+.beslutning.godkjent { border-color: var(--ok); color: var(--ok); }
+.beslutning.aapen { background: var(--bg); box-shadow: inset 0 -2px 0 currentColor; }
+.post { flex-basis: 100%; margin: 4px 0 0; padding: 4px 14px 10px; max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 13.5px/1.55 var(--sans); }
+.post h4 { font-size: 15px; margin: 10px 0 8px; }
+.post h5 { font-size: 13.5px; margin: 14px 0 4px; text-transform: none; }
+.post p { margin: 0 0 8px; }
+.post ul { margin: 0 0 8px; padding-left: 1.3em; }
+.post li { margin-bottom: 3px; }
+.post code { font: 12px var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 0 3px; }
+.post .lenke { text-decoration: underline dotted; cursor: help; }
+.endret { font-size: 13px; color: var(--mangler); }
+
+/* Visningene: én paragraf, eller paragrafene satt sammen */
+.hele { display: flex; flex-direction: column; min-height: 100vh; }
+.hele > .side { flex: 1; height: auto; min-height: 0; }
+.visningene { display: flex; gap: 0; padding: 8px 20px 0; background: var(--panel); }
+.visning { border: 1px solid var(--line); border-bottom: 0; background: var(--bg); padding: 5px 14px; font: 13px var(--sans); cursor: pointer; border-radius: 8px 8px 0 0; color: var(--dim); }
+.visning.valgt { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+/* Loven som graf: lovgrafen fra docs/lovgraf i en ramme som fyller resten av vinduet.
+   Rammen står skjult når en annen visning er valgt, så grafen ikke lastes på nytt.
+   Skjult er usynlig, ikke display: none: en ramme uten størrelse kan miste
+   WebGL-flaten og lagene sine, og tegnes tom når den vises igjen. Grafen står
+   stille mens den er skjult (index.js sier fra). */
+.hele:has(> .lovgraf:not([hidden])) { height: 100vh; min-height: 0; }
+.hele > .tom { display: none; }
+.lovgraf { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line); }
+.lovgraf[hidden] { display: flex; position: fixed; inset: 0; visibility: hidden; pointer-events: none; z-index: -1; }
+.lovgraf iframe { flex: 1; width: 100%; height: 100%; border: 0; display: block; }
+
+/* Koreografien: lag 1 til 3 til venstre, én rad per paragraf i lagene etter
+   RB-SU-018; saken (lag 4) til høyre */
+.koreografi-rammer { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 12px; padding: 12px; align-items: start; }
+@media (max-width: 1100px) { .koreografi-rammer { grid-template-columns: 1fr; } }
+.koreografi-rammer .ramme { overflow: visible; max-height: none; }
+.koreografi-rammer .ramme h2 { top: 0; z-index: 2; }
+.lagrad { display: grid; grid-template-columns: minmax(0, 1fr) 8.5rem minmax(0, 1.7fr); column-gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.lagrad.kolonnene { padding: 0 0 4px; color: var(--dim); font-size: 12.5px; font-weight: 600; }
+.lagrad.kolonnene > div { flex-direction: row; align-items: center; gap: 6px; display: flex; }
+.lagrad.kolonnene .nr { width: 18px; height: 18px; font-size: 10.5px; }
+.lagrad .kilde { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.lagrad .tolkning { border-left: 3px solid #eadfb8; padding-left: 8px; display: flex; flex-direction: column; gap: 4px; }
+.lagrad.kolonnene .tolkning { border-left-color: transparent; }
+.lagrad .ingen { color: var(--dim); font-size: 12.5px; font-style: italic; cursor: help; }
+.lagrad .regelen ul.delte { margin: 0 0 6px; padding-left: 18px; }
+.versjonsnavn { color: var(--dim); font-size: 12.5px; }
+.lagrad .til-paragrafen, .lagrad .vis-tidslinjen, .lagrad .vis-grafen { padding: 1px 10px; font-size: 12px; margin-top: 2px; }
+.sammensetningen-knapper { display: flex; flex-wrap: wrap; gap: 4px; }
+.sammensetningsrad { background: #f8f7f2; border-radius: 6px; padding: 8px; margin-bottom: 10px; border-bottom: 0; }
+.sammensetningen-tekst p { margin: 0 0 4px; color: var(--dim); font-size: 13px; }
+.lagrad-post:empty { display: none; }
+.lagrad-post .brikkepost { margin: 0 0 8px; }
+.laget h3 { display: flex; align-items: center; gap: 8px; margin: 16px 0 2px; font-size: 15px; }
+.laget > .meta { margin: 0 0 4px; }
+.delstatus.verdien { color: var(--accent); background: #eef3f8; font-weight: 400; }
+.lagstatus { font-size: 12px; font-weight: 600; padding: 0 8px; border-radius: 10px; }
+.lagstatus.avklart { color: var(--accent); background: #eef3f8; }
+.lagstatus.mangler { color: var(--mangler); background: #fdf4e3; }
+.lagstatus.ikke-vurdert { color: var(--dim); background: var(--bg); font-style: italic; font-weight: 400; }
+.koreografidel { margin: 0 0 4px; }
+.koreografidel summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; list-style-position: inside; }
+.koreografidel summary::before { content: "▸"; color: var(--dim); font-size: 11px; }
+.koreografidel[open] summary::before { content: "▾"; }
+.koreografidel summary::-webkit-details-marker { display: none; }
+.koreografidel .delnavn { font-weight: 600; }
+.koreografidel ul { margin: 2px 0 6px; padding-left: 18px; font-size: 13.5px; }
+.koreografidel .etter-overgang { background: var(--treff); }
+.saken .beslutningene { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; margin: 10px 0; }
+.saken .beslutningene > .meta { flex-basis: 100%; }
+.saken .beslutningene .brikkepost { flex-basis: 100%; }
+.saken .opplysningene { margin: 18px 0 4px; font-size: 15px; border-top: 1px solid var(--line); padding-top: 10px; }
+.saken .kfelt { grid-template-columns: minmax(0, 12em) minmax(0, 1fr); }
+.koreografi-knapper { display: flex; gap: 10px; align-items: center; }
+.tom-skjema { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 14px; font: 13px var(--sans); cursor: pointer; }
+.kjor:disabled { opacity: 0.6; cursor: wait; }
+.seksjon { border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; padding: 6px 12px 10px; display: grid; gap: 8px; }
+.seksjon legend { font-weight: 600; padding: 0 4px; }
+.seksjon > .meta { margin: 0; }
+/* Seksjonene som faner: merket med det som ellers er skjult i en fane som ikke vises. */
+.seksjonsfaner { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; border-bottom: 1px solid var(--line); }
+.seksjonsfane { border: 1px solid var(--line); border-bottom: 0; background: var(--bg); border-radius: 6px 6px 0 0; padding: 4px 10px; font: 13px var(--sans); color: var(--ink); cursor: pointer; display: inline-flex; gap: 6px; align-items: baseline; margin-bottom: -1px; }
+.seksjonsfane:hover { background: var(--panel); }
+.seksjonsfane.valgt { background: var(--panel); border-color: var(--accent); border-bottom: 1px solid var(--panel); font-weight: 600; box-shadow: inset 0 2px 0 var(--accent); }
+.seksjonsfane.utenfor-loven { color: var(--dim); font-style: italic; }
+.seksjonsfane .fanetall { font-size: 11px; color: var(--dim); font-weight: 400; font-variant-numeric: tabular-nums; }
+.fanemerke { font-size: 11px; font-weight: 700; }
+.fanemerke.mangler { color: #fff; background: var(--mangler); border-radius: 8px; padding: 0 5px; }
+.fanemerke.endring { color: var(--treff-kant); font-size: 12px; }
+.fanemerke.endring.annen { font-weight: 400; }
+.seksjon.fanepanel { margin-top: 0; border-top-left-radius: 0; border-top: 0; }
+.seksjon.fanepanel > .meta { margin-top: 6px; }
+.kfelt { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 2px 10px; align-items: center; }
+.kfelt .etikett { font-size: 14px; overflow-wrap: anywhere; hyphens: auto; }
+.kfelt .etikett.under { padding-left: 1.2em; }
+.kfelt select, .kfelt input { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; }
+.kfelt.ukjent select, .kfelt.ukjent input { border-style: dashed; color: var(--dim); background: var(--bg); }
+.kfelt .feltmeta { grid-column: 2; font-size: 12px; color: var(--dim); }
+.kfelt.mangler select, .kfelt.mangler input { border: 2px solid var(--mangler); background: #fdf4e3; }
+.kfelt.mangler .etikett { color: var(--mangler); font-weight: 600; }
+.kfelt.ikke-i-loven { opacity: 0.55; }
+.kfelt.ikke-i-loven .feltmeta { font-style: italic; }
+.kfelt.ulest input, .kfelt.ulest select { border: 2px solid var(--mangler); background: #fdf4e3; text-decoration: line-through; }
+.ulest-varsel { grid-column: 2; font-size: 13px; font-weight: 600; color: var(--mangler); }
+.skjulte { margin: 8px 0 0; font-style: italic; }
+.svardel { margin-bottom: 16px; }
+.svardel h3 { margin: 4px 0 8px; font-size: 16px; }
+.forklaringsdel { border-top: 1px solid var(--line); padding-top: 8px; }
+.svar.utfall-avslag, .svar.utfall-ingen, .svar.utfall-bortfall { border-left-color: var(--accent); background: #eef3f8; }
+.svar.utfall-mangler { border-left-color: var(--mangler); background: #fdf4e3; }
+.svar.utfall-kan-ikke, .svar.utfall-skjemafeil { border-left-color: var(--feil); background: #fbeceb; }
+.regnestykket, .lagene { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
+.regnestykket th, .regnestykket td, .lagene th, .lagene td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.regnestykket .belop { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.regnestykket .hjemmel, .del .hjemmel { color: var(--dim); font-size: 13px; }
+.manglene ul, .hindringene { margin: 4px 0; padding-left: 18px; }
+.manglene li { margin: 3px 0; }
+.manglene .feltmeta { display: block; font-size: 12px; color: var(--dim); }
+.sammensetningen p { margin: 4px 0; }
+.delte h4, .delene h4 { font-size: 14px; margin: 12px 0 4px; }
+.delte ul { margin: 0; padding-left: 18px; }
+.paragrafdel { border: 1px solid var(--line); border-radius: 6px; margin: 4px 0; padding: 4px 10px; }
+.paragrafdel summary { cursor: pointer; font-weight: 600; }
+.del { margin: 6px 0; }
+.del ul { margin: 2px 0; padding-left: 18px; font-size: 14px; }
+.del .etter-overgang { background: var(--treff); }
+.til-feltet { border: 0; background: none; padding: 0 4px 0 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+.koreografi-saker { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; }
+.koreografi-saker .eksempel { border: 1px solid var(--accent); background: #eef3f8; color: var(--accent); border-radius: 14px; padding: 3px 12px; font: 13px var(--sans); cursor: pointer; }
+.koreografi-saker .eksempel.valgt { background: var(--accent); color: #fff; }
+.sakstekst { margin: 0 0 8px; font-size: 14px; }
+.tom-seksjon { margin-left: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 0 8px; font: 12px var(--sans); color: var(--dim); cursor: pointer; }
+
+/* Tidslinjen: et lag over siden i full bredde. Tjenesten gir dataene, siden tegner. */
+.forklaringshode { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.vis-tidslinjen, .vis-grafen, .lukk-tidslinjen, .til-paragrafen { border: 1px solid var(--accent); background: #eef3f8; color: var(--accent); border-radius: 14px; padding: 3px 12px; font: 13px var(--sans); cursor: pointer; }
+.vis-tidslinjen:hover, .vis-grafen:hover, .til-paragrafen:hover { background: var(--accent); color: #fff; }
+.tidslinje-bakgrunn { position: fixed; inset: 0; background: rgba(29, 29, 27, 0.35); z-index: 20; }
+.tidslinje-lag { position: fixed; inset: 16px; z-index: 21; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; overflow: auto; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2); }
+.tidslinje-hode { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.tidslinje-hode h3 { margin: 0; font-size: 17px; }
+.tidslinje-hode .lukk-tidslinjen { margin-left: auto; }
+.tidslinje-flate { overflow-x: auto; }
+svg.tidslinje { display: block; width: 100%; min-width: 980px; height: auto; font-family: var(--sans); }
+.tidslinje text { fill: var(--ink); font-size: 11.5px; }
+.tidslinje .radnavn { fill: var(--dim); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.tidslinje .periode rect { fill: #eef3f8; stroke: #c7d5e3; }
+.tidslinje .periode.anvendt rect { fill: var(--accent); stroke: var(--accent); }
+.tidslinje .periode.anvendt text { fill: #fff; }
+.tidslinje .periode.nedtonet { opacity: 0.55; }
+.tidslinje .periodetekst { font-size: 11px; font-weight: 600; }
+.tidslinje .periodetekst.under { font-weight: 400; }
+.tidslinje .lovmerke rect { fill: var(--panel); stroke: var(--dim); }
+.tidslinje .lovmerke.anvendt rect { stroke: var(--accent); stroke-width: 1.5; }
+.tidslinje .lovtekst { font-size: 10.5px; }
+.tidslinje .lovpil { stroke: var(--dim); stroke-width: 1; opacity: 0.35; }
+.tidslinje .lovpil.anvendt { stroke: var(--accent); stroke-width: 1.5; opacity: 0.9; }
+.tidslinje .pilhode { fill: var(--dim); }
+.tidslinje .pilhode.anvendt { fill: var(--accent); }
+.tidslinje .gruppelinje { stroke: var(--line); }
+.tidslinje .gruppenavn { font-size: 12.5px; font-weight: 700; }
+.tidslinje .lagstatus { font-size: 11px; font-weight: 600; }
+.tidslinje .lagstatus.avklart { fill: var(--ok); }
+.tidslinje .lagstatus.ikke-avklart { fill: var(--mangler); }
+.tidslinje .lagstatus.ikke-vurdert { fill: var(--dim); font-style: italic; }
+.tidslinje .skravert { fill: url(#skravur); }
+.tidslinje .skravurlinje { stroke: var(--line); stroke-width: 2; }
+.tidslinje .spor.ikke-vurdert { opacity: 0.45; }
+.tidslinje .kapittel { fill: var(--dim); font-size: 10.5px; }
+.tidslinje .versjon { cursor: pointer; }
+.tidslinje .versjon rect { fill: var(--panel); stroke: #9aa8b5; }
+.tidslinje .versjon:hover rect { stroke: var(--accent); stroke-width: 2; }
+.tidslinje .versjon.anvendt rect { fill: var(--accent); stroke: var(--accent); }
+.tidslinje .versjon.anvendt text { fill: #fff; }
+.tidslinje .versjon.valgt rect { stroke: var(--treff-kant); stroke-width: 3; }
+.tidslinje .versjonstekst { font-size: 11px; }
+.tidslinje .revisjon { font-size: 10px; font-weight: 700; fill: var(--dim); }
+.tidslinje .overgang path { fill: none; stroke: var(--treff-kant); stroke-width: 1.2; stroke-dasharray: 4 3; opacity: 0.55; }
+.tidslinje .overgang.anvendt path { stroke: var(--accent); stroke-width: 2; opacity: 1; }
+.tidslinje .ankermerke { fill: var(--mangler); }
+.tidslinje .ankerlinje { stroke: var(--mangler); stroke-dasharray: 2 3; opacity: 0.7; }
+.tidslinje .ankertekst { font-size: 11px; fill: var(--mangler); font-weight: 600; }
+.tidslinje .virkningsdato { stroke: var(--feil); stroke-width: 1.5; }
+.tidslinje .virkningsdatotekst { fill: var(--feil); font-size: 11px; font-weight: 600; }
+.tidslinje-tegn { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0; font-size: 12px; color: var(--dim); }
+.tidslinje-tegn .tegn { display: inline-flex; align-items: center; gap: 6px; }
+.prove { display: inline-block; width: 22px; height: 10px; }
+.prove.tegn-versjon { border: 1px solid #9aa8b5; border-radius: 3px; background: var(--panel); }
+.prove.tegn-anvendt { border-radius: 3px; background: var(--accent); }
+.prove.tegn-lovpil { border-top: 1.5px solid var(--dim); height: 0; }
+.prove.tegn-overgang { border-top: 2px dashed var(--treff-kant); height: 0; }
+.prove.tegn-overgang-anvendt { border-top: 2px dashed var(--accent); height: 0; }
+.prove.tegn-virkningsdato { width: 0; height: 14px; border-left: 2px solid var(--feil); }
+.prove.tegn-anker { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 9px solid var(--mangler); }
+.prove.tegn-skravert { background: repeating-linear-gradient(45deg, var(--line) 0 2px, transparent 2px 6px); border: 1px solid var(--line); }
+.versjonsvalg { margin: 6px 0; }
+.versjonsdetaljer { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+.versjonshode { display: flex; align-items: baseline; gap: 12px; }
+.versjonshode h4 { margin: 4px 0; font-size: 15px; }
+.overgangslinje { margin: 4px 0; padding: 4px 10px; border-left: 3px dashed var(--treff-kant); font-size: 13px; }
+.overgangslinje.anvendt { border-left: 3px solid var(--accent); background: #eef3f8; }
+.enhetene { list-style: none; margin: 6px 0; padding: 0; font-size: 14px; columns: 2 360px; }
+.enhet { padding: 2px 6px; break-inside: avoid; border-left: 3px solid transparent; }
+.enhet.dybde-1 { margin-left: 16px; }
+.enhet.dybde-2 { margin-left: 32px; }
+.enhet.henvist { background: #eef3f8; border-left-color: var(--accent); }
+.enhet.holdt-i-live { border-left: 3px dashed var(--treff-kant); }
+.enhet .merke { margin-left: 6px; font-size: 11px; padding: 0 6px; border-radius: 8px; }
+.merke.endret { background: var(--treff); }
+.merke.henvist { background: var(--accent); color: #fff; }
+.merke.holdt-i-live { border: 1px dashed var(--treff-kant); }
+.tidslinjen-plass { display: contents; }
+
+/* Hele stønadsperioden: stripa med månedene er en markør i tid. */
+.modusrad { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.modusrad .forlopsmodus { margin: 0; }
+.forlopsmodus { display: inline-flex; margin: 0 0 10px; border: 1px solid var(--accent); border-radius: 8px; overflow: hidden; }
+.forlopsmodus .modus { border: 0; background: var(--panel); color: var(--accent); padding: 4px 14px; font: 13px var(--sans); cursor: pointer; }
+.forlopsmodus .modus + .modus { border-left: 1px solid var(--accent); }
+.forlopsmodus .modus.valgt { background: var(--accent); color: #fff; font-weight: 600; }
+.forlopet { margin: 12px 0 14px; padding: 10px 12px 8px; border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(#fbfaf7, var(--panel)); }
+.forlopet.tomt { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.forlopet.tomt p { margin: 0 0 4px; flex-basis: 100%; color: var(--dim); }
+.stripa { display: grid; gap: 4px; align-items: end; }
+.maanedscelle { display: grid; grid-template-rows: auto 84px auto 16px; justify-items: center; gap: 2px; padding: 4px 0 2px; border: 1px solid transparent; border-radius: 8px; background: transparent; font: 11.5px var(--sans); color: var(--dim); cursor: pointer; min-width: 0; }
+.maanedscelle:hover { background: #f1efe8; }
+.maanedscelle.valgt { border-color: var(--accent); background: #eef3f8; color: var(--accent); box-shadow: 0 2px 0 var(--accent); }
+.maanedscelle .mnd { white-space: nowrap; font-weight: 600; }
+.soyleplass { width: 70%; height: 84px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); }
+.soyle { width: 100%; border-radius: 4px 4px 0 0; background: var(--ok); transition: height 0.45s cubic-bezier(.2,.8,.2,1); }
+.maanedscelle.utfall-mangler .soyleplass { background: repeating-linear-gradient(135deg, transparent 0 5px, #f6e2c0 5px 7px); }
+.maanedscelle.utfall-bortfall .soyleplass, .maanedscelle.utfall-ingen .soyleplass, .maanedscelle.utfall-avslag .soyleplass { background: repeating-linear-gradient(135deg, transparent 0 5px, #dfe7f0 5px 7px); }
+.maanedscelle.utfall-kan-ikke .soyleplass, .maanedscelle.utfall-skjemafeil .soyleplass { background: #fbeceb; }
+.maanedscelle.uregnet .soyleplass { border-bottom-style: dashed; }
+.mnd-belop { font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.maanedscelle.utfall-mangler .mnd-belop { color: var(--mangler); font-weight: 700; }
+.mnd-merker { display: flex; gap: 2px; font-size: 10px; line-height: 14px; }
+.merke { padding: 0 3px; border-radius: 3px; }
+.merke.endring { color: var(--treff-kant); font-size: 12px; }
+.merke.regulert { background: #e6efe9; color: var(--ok); font-weight: 700; }
+.merke.versjon { background: #eef3f8; color: var(--accent); font-weight: 700; }
+.forlop-hint { margin: 6px 0 0; }
+.forlop-sum { margin: 8px 0 0; font-size: 14px; }
+.forlop-sum.uavklart { color: var(--mangler); }
+.hvorfor { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--treff-kant); background: var(--treff); border-radius: 0 8px 8px 0; display: grid; gap: 2px; }
+.hvorfor ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; }
+.endring10 { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--treff-kant); border-radius: 0 8px 8px 0; display: grid; gap: 4px; font-size: 14px; }
+.endring10.endret { background: var(--treff); }
+.endring10.bortfall { border-left-color: var(--mangler); }
+.endring10.uavklart { border-left-color: var(--mangler); color: var(--mangler); }
+.endring10 .tolkning { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Feltet i en måned: endret her, eller arvet fra en endring før. */
+.kfelt.endret-her select, .kfelt.endret-her input { border: 2px solid var(--treff-kant); background: #fffaf0; }
+.kfelt.arvet select, .kfelt.arvet input { border-color: var(--treff-kant); }
+.forlopsmerke { grid-column: 2; font-size: 12px; color: #8a6d00; display: flex; gap: 6px; align-items: center; }
+.forlopsmerke.arvet { color: var(--dim); }
+.angre { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 0 6px; font: 11px var(--sans); color: var(--dim); cursor: pointer; }
+.feltspor { grid-column: 2; display: grid; gap: 1px; height: 8px; }
+.sporcelle { border: 0; padding: 0; height: 6px; margin-top: 1px; cursor: pointer; background: #c9d6e3; }
+.sporcelle.nr1 { background: #e7c96a; }
+.sporcelle.ukjent { background: repeating-linear-gradient(90deg, #ddd 0 2px, transparent 2px 4px); }
+.sporcelle.skifte { box-shadow: inset 2px 0 0 #8a6d00; }
+.sporcelle.markor { height: 8px; margin-top: 0; outline: 1px solid var(--accent); }
+
+/* Endringslinja: versjonene av paragrafen ved virkningsdatoen */
+.endringslinja { display: inline-flex; align-items: center; gap: 0; }
+.endringslinja > .meta { margin-right: 6px; }
+.endringssporet { display: flex; gap: 2px; width: min(680px, 62vw); }
+.endringsgruppe { position: relative; display: inline-flex; align-items: stretch; min-width: max-content; border: 1px solid #9aa8b5; border-radius: 4px; background: var(--panel); overflow: hidden; }
+.endringsgruppe:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+.endringsgruppe:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+.endringsgruppe:hover { border-color: var(--accent); }
+.endringsgruppe.valgt { border-color: var(--accent); }
+.endringsbrikke { flex: 1; text-align: left; border: 0; background: transparent; color: var(--ink); padding: 1px 8px; font: 12.5px var(--sans); cursor: pointer; white-space: nowrap; }
+.endringsbrikke:hover { color: var(--accent); }
+.endringsgruppe.valgt .endringsbrikke { background: var(--accent); color: #fff; }
+.revisjonsbrikke { border: 0; border-left: 1px solid #c9d2db; background: transparent; color: var(--dim); padding: 1px 5px; font: 10.5px var(--sans); cursor: pointer; }
+.revisjonsbrikke:hover { color: var(--accent); }
+.endringsgruppe.valgt .revisjonsbrikke { border-left-color: var(--accent); }
+.revisjonsbrikke.valgt { background: #dbe6f1; color: var(--accent); font-weight: 700; }
+.revisjonsbrikke:focus { outline: none; }
+
+/* Endringen fra forrige versjon i lovteksten */
+.endringsbryter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 2px 0 8px; }
+.endringsknapp { border: 1px solid var(--accent); background: var(--panel); color: var(--accent); border-radius: 14px; padding: 2px 12px; font: 13px var(--sans); cursor: pointer; }
+.endringsknapp.valgt { background: var(--accent); color: #fff; }
+.innsatt { background: #e3f4e1; color: #1d5a1a; text-decoration: underline; text-decoration-color: #6fb36a; border-radius: 2px; padding: 0 1px; }
+.stroket { background: #fbe4e2; color: #8a2a22; text-decoration: line-through; border-radius: 2px; padding: 0 1px; }
+.endringen-uendret { font-style: italic; }
+.endringslinja:focus { outline: none; }
+.endringslinja:focus-visible, .endringslinja:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+.endringsbrikke:focus { outline: none; }
+
+/* Paragrafene samme endringslov endret, i paragraffanene */
+.fane.samme-endringslov { box-shadow: inset 0 -3px 0 #d8a03a; position: relative; }
+.fane.samme-endringslov::after { content: ""; position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: #d8a03a; border: 1px solid var(--panel); }
+
+/* Lenke rett til versjonen */
+.lenke-versjon { font-size: 13px; color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+.lenke-versjon:hover { border-bottom-style: solid; }
+.virkningsstrek { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #d8a03a; pointer-events: none; }
+
+/* Tilbakekrevingen etter § 13: det utbetalte og det riktige side om side,
+   og kravet under. */
+.tilbakekrevingen { margin: 12px 0 14px; padding: 10px 12px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); display: grid; gap: 6px; }
+.tilbakekrevingen h4 { margin: 0; font-size: 15px; }
+.tilbakekrevingen.tomt p { margin: 0; color: var(--dim); }
+.tilbakekrevingen p { margin: 0; }
+.feiltabellen { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.feiltabellen th { text-align: left; font-size: 12.5px; color: var(--dim); font-weight: 600; padding: 2px 6px 2px 0; }
+.feiltabellen td { padding: 4px 6px 4px 0; vertical-align: top; }
+.feiltabellen td:first-child { width: 24%; }
+.feiltabellen td.aktsomhet { min-width: 10.5em; }
+.feiltabellen td:last-child { width: 1%; white-space: nowrap; padding-right: 0; }
+.feiltabellen .angre { padding: 5px 8px; font-size: 12.5px; }
+.forlopsmodus .modus:disabled { cursor: default; opacity: .6; }
+.feiltabellen select, .feiltabellen input { font: inherit; width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.feiltabellen .uferdig td:first-child select, .feiltabellen .uferdig td:nth-child(5) input, .feiltabellen .uferdig td:nth-child(5) select { border: 2px solid var(--mangler); background: #fdf4e3; }
+.feiltabellen .uvurdert select { border: 2px solid var(--mangler); background: #fdf4e3; }
+.feiltabellen .lagt { padding-top: 9px; color: var(--dim); }
+.feiltabellen .belopsfelt { grid-template-columns: minmax(5em, 1fr) auto; }
+.faktavalg { margin: 4px 0 2px; }
+.lagrad .faktavalg .modus { padding: 2px 10px; font-size: 12px; }
+@media (max-width: 720px) { .feiltabellen, .feiltabellen tbody, .feiltabellen tr, .feiltabellen td { display: block; } .feiltabellen thead { display: none; } .feiltabellen td:first-child, .feiltabellen td:last-child { width: auto; } .feiltabellen tr { border-bottom: 1px solid var(--line); padding: 6px 0; } }
+.kravvalg { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.kravvalg .forlopsmodus { margin: 0; }
+.kravvalg .forlopsmodus .modus { padding: 3px 10px; }
+.kravstripa { gap: 2px; }
+.kravstripa .mnd, .kravstripa .mnd-belop { font-size: 9.5px; letter-spacing: -0.3px; overflow: hidden; max-width: 100%; }
+.soyleplass.par { gap: 2px; }
+.soyleplass.par .soyle { width: 50%; }
+.soyle.utbetalt, .tegn.utbetalt { background: var(--ok); }
+.soyle.riktig, .tegn.riktig { background: var(--riktig); }
+.tegn { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; }
+.krav-tilbake .mnd-belop { color: #b3261e; font-weight: 700; }
+.krav-avregnes .mnd-belop { color: var(--accent); font-weight: 700; }
+.krav-ikke-tilbake .mnd-belop { color: var(--dim); text-decoration: line-through; }
+.krav-uavklart .mnd-belop { color: var(--mangler); font-weight: 700; }
+.maanedscelle.krav-uavklart .soyleplass { background: repeating-linear-gradient(135deg, transparent 0 5px, #f6e2c0 5px 7px); }
+
+/* Kravspesifikasjonen: rettsregelen i juristens form. Linjen som er valgt,
+   er markert likt i lovteksten, regeltreet, logikken og koden. */
+.bryter .valg:disabled { color: var(--dim); cursor: not-allowed; opacity: 0.6; }
+.rettsspoersmaalet { margin: 4px 0 10px; font-size: 15.5px; font-weight: 600; }
+.kravregel { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px 10px; }
+.kravregel + .kravregel { margin-top: 10px; }
+.alternativet + .alternativet { margin-top: 10px; padding-top: 2px; border-top: 1px dashed var(--line); }
+.ubrukt { opacity: 0.65; }
+.regelspoersmaalet { margin: 4px 0; font-size: 14.5px; }
+.bare-naar { margin: 2px 0; color: var(--dim); font-size: 13.5px; }
+.sammensetningen { margin: 10px 0; }
+.leddord { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; letter-spacing: 0.04em; color: var(--accent); }
+.leddord .kravstatus { letter-spacing: normal; }
+.saa, .ellers-linjen { margin: 0 0 2px 10px; }
+.ellers-linjen { padding: 2px 6px; border-radius: 6px; }
+.gjelder-ikke { margin: 6px 0 2px 10px; }
+.kravlinjene { list-style: none; margin: 0; padding: 0 0 0 10px; }
+/* En gruppe inne i en annen: streken er parentesen i «(1 eller 2) og 3». */
+.kravlinjene .kravlinjene { border-left: 3px solid var(--line); margin: 4px 0 4px 10px; padding-left: 4px; }
+.kravlinje { border-radius: 6px; padding: 3px 6px 5px; }
+.bindeord { padding-left: 34px; color: var(--dim); font-style: italic; }
+.kravtekst { display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.kravtekst:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.kravnr { flex: none; width: 20px; color: var(--dim); font-weight: 600; text-align: right; }
+.kravmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 2px; }
+.kravlinje > .kravmeta { padding-left: 28px; }
+.kravstatus { font-size: 12px; font-weight: 600; padding: 0 8px; border-radius: 10px; color: var(--dim); background: var(--bg); }
+.kravstatus.holder { color: var(--ok); background: #eef6f1; }
+.kravstatus.faller { color: var(--feil); background: #fbeceb; }
+.kravstatus.mangler { color: var(--mangler); background: #fdf4e3; }
+.utfallet { background: var(--treff); box-shadow: inset 3px 0 0 var(--treff-kant); }
+.utfallet .kravstatus { margin-left: 6px; }
+.avgjorelsesmerke { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 18px; border: 1px solid var(--mangler); border-radius: 4px; color: var(--mangler); font: 700 11.5px var(--sans); background: var(--panel); padding: 0; }
+button.avgjorelsesmerke { cursor: pointer; }
+button.avgjorelsesmerke:hover { background: #fdf0d8; }
+.avgjorelse { padding: 8px 0; border-top: 1px solid var(--line); }
+.avgjorelse p, .ubesvart p { margin: 0 0 4px; }
+.avgjorelseshode { display: flex; align-items: baseline; gap: 8px; }
+.ubesvart { padding: 8px 0; border-top: 1px solid var(--line); }
+.kravanalyse { padding: 6px 0; border-top: 1px solid var(--line); }
+.kravanalyse summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.tekstrad { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; padding: 6px 0; }
+.trinnet { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; background: #eef3f8; color: var(--accent); font-weight: 700; font-size: 12px; }
+.tekstrad p { margin: 2px 0; }
+.lovord { font-family: var(--serif); }
+.pektlinjen { margin: 0 0 8px; padding: 4px 10px; border: 1px solid var(--accent); border-radius: 6px; background: #eef3f8; font-size: 13px; }
+.pekt { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
